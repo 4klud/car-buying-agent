@@ -1,0 +1,23 @@
+# Python virtual environment
+.venv/
+venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Environment variables and secrets
+.env
+.env.*
+*.pem
+*.key
+
+# AWS credentials
+.aws/
+credentials
+
+# macOS
+.DS_Store
+
+# VS Code local settings
+.vscode/
