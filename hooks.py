@@ -61,10 +61,11 @@ class ToolLoggingHook(HookProvider):
 
         if failed:
             logger.warning(
-                "Tool failed: %s | Duration: %.3fs",
+                "Tool returned an error or was blocked: %s | Duration: %.3fs",
                 tool_name,
                 duration,
             )
+            
         else:
             logger.info(
                 "Tool completed: %s | Duration: %.3fs",

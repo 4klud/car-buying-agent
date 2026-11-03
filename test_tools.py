@@ -47,10 +47,16 @@ class TestCarBuyingTools(unittest.TestCase):
     def test_invalid_down_payment(self):
         result = calculate_payment.__wrapped__(
             price=20000,
-            down_payment=25000
+            down_payment=25000,
+            annual_interest_rate=7.0,
+            loan_months=60
         )
 
         self.assertIn("error", result)
+        self.assertEqual(
+            result["error"],
+            "Invalid down payment."
+        )
 
 
 if __name__ == "__main__":

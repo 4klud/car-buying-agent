@@ -61,5 +61,51 @@ VEHICLES = [
         "price": 150000,
         "mileage": 5000,
         "type": "Coupe"
-        }
+        },
+    {
+        "id": 8,
+        "make": "Mercedes-Benz",
+        "model": "GLE 350",
+        "year": 2024,
+        "price": 43723,
+        "mileage": 46318,
+        "type": "SUV"
+        },
+    {
+        "id": 9,
+        "make": "Chevrolet",
+        "model": "Corvette",
+        "year": 1987,
+        "price": 7911,
+        "mileage": 120000,
+        "type": "Coupe"
+    },
+    {
+        "id": 10,
+        "make": "Chevrolet",
+        "model": "Colorado",
+        "year": 2016,
+        "price": 24998,
+        "mileage": 43792,
+        "type": "Truck"
+        },
+    {
+        "id": 11,
+        "make": "GMC",
+        "model": "Canyon",
+        "year": 2025,
+        "price": 35998,
+        "mileage": 8240,
+        "type": "Truck"
+        },
+    {
+        "id": 12,
+        "make": "Ford",
+        "model": "F150",
+        "year": 2024,
+        "price": 34998,
+        "mileage": 37897,
+        "type": "Truck"
+        }    
 ]
+            
