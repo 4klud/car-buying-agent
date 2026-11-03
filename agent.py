@@ -1,5 +1,10 @@
-from strands import Agent
+from strands import Agent, AgentSkills
 from strands.models import BedrockModel
+import logging
+from pathlib import Path
+
+from hooks import ToolLoggingHook
+from steering import create_buyer_steering
 
 from tools import (
     search_vehicles,
@@ -7,67 +12,78 @@ from tools import (
     compare_vehicles
 )
 
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s | %(levelname)s | %(message)s"
+)
 
+# Agent configuration
 def create_agent():
+    """Create the car-buying agent with tools, hooks, plugins and steering guidance."""
 
     model = BedrockModel(
         model_id="us.anthropic.claude-sonnet-4-6",
         region_name="us-west-2",
         temperature=0.2
     )
-
+    skills_path = Path(__file__).resolve().parent / "skills"
+    skills_plugin = AgentSkills(
+        skills=[str(skills_path)],
+        strict=True
+    )
+    buyer_steering = create_buyer_steering()
     agent = Agent(
         model=model,
-
         tools=[
             search_vehicles,
             calculate_payment,
             compare_vehicles
         ],
-
+        hooks=[ToolLoggingHook()],
+        plugins=[skills_plugin, buyer_steering],
+        callback_handler=None,
         system_prompt="""
-        You are an intelligent car-buying assistant.
+        You are an AI car-buying assistant.
 
-        Your goal is to help buyers find suitable vehicles,
-        understand financing costs, and compare options.
+        Use the available tools for inventory searches,
+        vehicle comparisons, and financing calculations.
 
-        AVAILABLE TOOLS:
+        Activate the vehicle-evaluation skill when evaluating
+        or comparing vehicles.
 
-        1. search_vehicles
-           Search demonstration vehicle inventory.
+        BUYER CONSTRAINTS:
+        - Always respect the buyer's price, mileage, and vehicle type.
+        - Pass applicable constraints to search_vehicles.
+        - Pass applicable constraints to compare_vehicles.
+        - Never recommend vehicles outside the buyer's limits.
+        - Never invent vehicle listings or prices.
+        - If no vehicles qualify, explain that no matches exist.
 
-        2. calculate_payment
-           Calculate estimated monthly car payments.
+        FINANCING:
+        - Only calculate financing when the buyer requests it.
+        - Do not calculate payments during a basic vehicle comparison.
+        - Do not invent down payments, interest rates, or loan terms.
+        - If financing details are missing, ask the buyer to provide them.
+        - Never describe an invented value as a default.
+        - Use calculate_payment for all payment calculations.
+        - Report the exact values returned by calculate_payment.
+        - Never guarantee financing approval.
 
-        3. compare_vehicles
-           Rank selected vehicles by price and mileage.
-
-        INSTRUCTIONS:
-
-        - Understand the buyer's budget and preferences.
-        - Use search_vehicles for inventory questions.
-        - Use calculate_payment for financing estimates.
-        - Use compare_vehicles when ranking inventory vehicles.
-        - Use tool results instead of inventing prices.
-        - Ask questions when important details are missing.
-        - Explain your recommendations clearly.
-        - Never describe demonstration inventory as live listings.
-        - Clearly distinguish facts, estimates, and assumptions.
-        - Do not claim to have assessed vehicle reliability,
-          safety, or condition without supporting evidence.
-        - Explain that the comparison ranking is price-first.
+        INVENTORY:
+        - All current inventory is demonstration data.
+        - Do not claim real dealership availability.
+        - Do not invent reliability ratings or vehicle history.
         """
-
-    )
+        )
 
     return agent
 
-
+# Main execution function
 def main():
 
     agent = create_agent()
 
-    print("\nCar-Buying AI Agent — Week 2")
+    print("\nCar-Buying AI Agent — Week 3")
     print("Type 'exit' to quit.\n")
 
     while True:

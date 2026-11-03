@@ -1,41 +1,59 @@
 from strands import tool
 from inventory import VEHICLES
+from buyer_constraints import filter_vehicles
 
 
 @tool
 def search_vehicles(
     max_price: float,
-    vehicle_type: str = "Sedan"
+    vehicle_type: str = "Sedan",
+    max_mileage: int | None = None,
+    strict_mileage: bool = False,
 ) -> list:
     """
-    Search vehicle sample inventory.
+    Search vehicle sample inventory using buyer constraints.
 
     Args:
         max_price: Maximum vehicle purchase price in USD.
         vehicle_type: Vehicle category, such as SUV, Sedan or Coupe.
+        max_mileage: Optional mileage threshold.
+        strict_mileage: If True, mileage must be strictly below
+                        the threshold; otherwise, it may equal it.
 
-    Returns:
-        Matching vehicles from the sample inventory.
     """
 
-    if max_price <= 0:
-        return []
+    return filter_vehicles(
+        vehicles=VEHICLES,
+        max_price=max_price,
+        vehicle_type=vehicle_type,
+        max_mileage=max_mileage,
+        strict_mileage=strict_mileage
+    )
 
-    matches = [
+@tool
+def compare_vehicles(vehicle_ids: list[int]) -> list:
+    """Compare sample vehicles by price, mileage, and year."""
+
+    selected = [
         vehicle
         for vehicle in VEHICLES
-        if vehicle["price"] <= max_price
-        and vehicle["type"].lower() == vehicle_type.lower()
+        if vehicle["id"] in vehicle_ids
     ]
 
-    return matches
+    return sorted(
+        selected,
+        key=lambda vehicle: (
+            vehicle["price"],
+            vehicle["mileage"]
+        )
+    )
 
 @tool
 def calculate_payment(
     price: float,
-    down_payment: float = 5000,
-    annual_interest_rate: float = 7.0,
-    loan_months: int = 60
+    down_payment: float,
+    annual_interest_rate: float,
+    loan_months: int
 ) -> dict:
     """
     Calculate an estimated fixed-rate monthly auto loan payment.
@@ -90,38 +108,3 @@ def calculate_payment(
             "insurance, maintenance, and other ownership costs."
         )
     }
-
-@tool
-def compare_vehicles(vehicle_ids: list[int]) -> list:
-    """
-    Compare sample vehicles using price and mileage.
-
-    Args:
-        vehicle_ids: List of inventory vehicle IDs.
-
-    Returns:
-        Selected vehicles ranked by lowest price,
-        with mileage used as a tiebreaker.
-    """
-
-    selected = [
-        vehicle
-        for vehicle in VEHICLES
-        if vehicle["id"] in vehicle_ids
-    ]
-
-    ranked = sorted(
-        selected,
-        key=lambda vehicle: (
-            vehicle["price"],
-            vehicle["mileage"]
-        )
-    )
-
-    return [
-        {
-            "rank": index,
-            **vehicle
-        }
-        for index, vehicle in enumerate(ranked, start=1)
-    ]
