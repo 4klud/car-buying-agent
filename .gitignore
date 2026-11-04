@@ -21,3 +21,6 @@ credentials
 
 # VS Code local settings
 .vscode/
+
+# Local buyer conversation sessions
+sessions/
