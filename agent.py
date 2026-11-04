@@ -1,3 +1,4 @@
+import argparse
 from strands import Agent, AgentSkills
 from strands.models import BedrockModel
 import logging
@@ -5,6 +6,10 @@ from pathlib import Path
 
 from hooks import ToolLoggingHook
 from steering import create_buyer_steering
+from session import create_session_manager 
+from preference_tools import create_preference_tools
+
+
 
 from tools import (
     search_vehicles,
@@ -18,7 +23,7 @@ logging.basicConfig(
 )
 
 # Agent configuration
-def create_agent():
+def create_agent(session_id: str = "buyer-demo"):
     """Create the car-buying agent with tools, hooks, plugins and steering guidance."""
 
     model = BedrockModel(
@@ -26,6 +31,10 @@ def create_agent():
         region_name="us-west-2",
         temperature=0.2
     )
+
+    session_manager = create_session_manager(session_id=session_id)
+    preference_tools = create_preference_tools(session_id)
+
     skills_path = Path(__file__).resolve().parent / "skills"
     skills_plugin = AgentSkills(
         skills=[str(skills_path)],
@@ -37,10 +46,12 @@ def create_agent():
         tools=[
             search_vehicles,
             calculate_payment,
-            compare_vehicles
-        ],
+            compare_vehicles,
+            *preference_tools,
+        ], 
         hooks=[ToolLoggingHook()],
         plugins=[skills_plugin, buyer_steering],
+        session_manager=session_manager,
         callback_handler=None,
         system_prompt="""
         You are an AI car-buying assistant.
@@ -51,6 +62,18 @@ def create_agent():
         Activate the vehicle-evaluation skill when evaluating
         or comparing vehicles.
 
+        When the buyer asks for a financing calculation using
+        saved preferences:
+
+        1. Call calculate_saved_financing with vehicle_price.
+        2. Do not supply down_payment, APR, or loan_months
+        to this tool.
+        3. The tool retrieves the buyer's saved financing preferences.
+        4. If the tool reports missing preferences, ask the buyer
+        for only those missing values.
+        5. Do not fall back to calculate_payment using remembered
+        values when saved financing retrieval fails.
+
         BUYER CONSTRAINTS:
         - Always respect the buyer's price, mileage, and vehicle type.
         - Pass applicable constraints to search_vehicles.
@@ -59,20 +82,81 @@ def create_agent():
         - Never invent vehicle listings or prices.
         - If no vehicles qualify, explain that no matches exist.
 
-        FINANCING:
-        - Only calculate financing when the buyer requests it.
-        - Do not calculate payments during a basic vehicle comparison.
-        - Do not invent down payments, interest rates, or loan terms.
-        - If financing details are missing, ask the buyer to provide them.
-        - Never describe an invented value as a default.
-        - Use calculate_payment for all payment calculations.
-        - Report the exact values returned by calculate_payment.
-        - Never guarantee financing approval.
-
         INVENTORY:
         - All current inventory is demonstration data.
         - Do not claim real dealership availability.
         - Do not invent reliability ratings or vehicle history.
+
+        SESSION MANAGEMENT:
+        - The application may restore previous conversation history
+          from persistent session storage.
+        - Use available conversation history to answer follow-up questions.
+        - Do not claim that previous conversations are unavailable when
+          their information exists in the restored session.
+        - Do not invent preferences that the buyer has not provided.
+        - If a previously provided preference is unclear, ask for confirmation.
+
+        BUYER PREFERENCE MANAGEMENT:
+        - When a buyer explicitly provides or updates a lasting vehicle
+          or financing preference, call save_buyer_preferences.
+        - Save only information actually provided or confirmed by the buyer.
+        - Before answering questions about previously saved preferences,
+          call get_buyer_preferences.
+        - Saved preferences belong to the active buyer session.
+        - Never attempt to access another buyer's preferences.
+        - When a buyer updates one preference, preserve the others.
+        - Use saved preferences to assist with searches and financing.
+        - Do not invent missing loan terms.
+        - If the buyer's current request conflicts with saved preferences,
+          follow the current request and update saved preferences when
+          the change is clearly intended to persist.
+        - If the buyer asks to reuse saved financing terms,
+          call calculate_saved_financing. This tool retrieves
+          the preferences and calculates the payment internally.
+       
+        FINANCING:
+        There are two financing tools.
+
+        1. calculate_payment
+        Use calculate_payment when the buyer explicitly provides
+        all required financing parameters:
+        - price
+        - down_payment
+        - annual_interest_rate
+        - loan_months
+
+        Never invent missing financing parameters.
+
+        2. calculate_saved_financing
+        Use calculate_saved_financing when the buyer requests
+        a payment calculation using previously saved preferences.
+
+        This tool requires only:
+        - vehicle_price
+
+        The tool automatically retrieves the active buyer's:
+        - down_payment
+        - apr
+        - loan_months
+
+        Do not call get_buyer_preferences or calculate_payment
+        separately for the same saved-financing calculation.
+        If calculate_saved_financing reports missing preferences,
+        ask the buyer for the missing information.
+        Do not substitute financing values from conversation
+        history when stored preferences are missing.
+
+        GENERAL FINANCING RULES:
+
+        - Only calculate financing when the buyer requests it.
+        - Do not calculate payments during a basic vehicle comparison.
+        - Never invent down payments, interest rates, or loan terms.
+        - Never describe invented values as defaults.
+        - Do not estimate loan payments using the LLM alone.
+        - Report the exact values returned by the financing tool.
+        - Never guarantee financing approval.
+        - Explain that financing estimates exclude taxes,
+        fees, insurance, and other ownership costs.
         """
         )
 
@@ -81,9 +165,23 @@ def create_agent():
 # Main execution function
 def main():
 
-    agent = create_agent()
+    parser = argparse.ArgumentParser(
+        description="Car-Buying AI Agent"
+    )
+    parser.add_argument(
+        "--session"
+        "--session-id",
+        dest="session_id",
+        type=str,
+        default="buyer-demo",
+        help="Buyer session ID (default: buyer-demo)",
+    )
+    args = parser.parse_args()
+    
+    agent = create_agent(session_id=args.session_id)
 
-    print("\nCar-Buying AI Agent — Week 3")
+    print("\nCar-Buying AI Agent — Week 4: Session Management and Tool Integration")
+    print(f"Active session ID: {args.session_id}")
     print("Type 'exit' to quit.\n")
 
     while True:
