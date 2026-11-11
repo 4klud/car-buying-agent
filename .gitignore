@@ -5,9 +5,13 @@ venv/
 # Python cache
 __pycache__/
 *.pyc
+*.py[cod]
+
 
 # Environment variables and secrets
 .env
+.env.local
+.env*.local
 .env.*
 *.pem
 *.key
@@ -24,3 +28,33 @@ credentials
 
 # Local buyer conversation sessions
 sessions/
+
+# AgenCore CLI generated files
+agentcore/.cli/*
+agentcore/.cache/
+agentcore/cdk/cdk.out/
+
+# Node.js dependencies
+node_modules/
+
+# CDK generated JavaScript and build metadata
+agentcore/cdk/lib/*.js
+agentcore/cdk/bin/*.js
+agentcore/cdk/lib/*.d.ts
+agentcore/cdk/bin/*.d.ts
+agentcore/cdk/*.tsbuildinfo
+
+# Generated AgentCore application source copies
+app/carbuyingruntime/agent.py
+app/carbuyingruntime/agentcore_app.py
+app/carbuyingruntime/buyer_constraints.py
+app/carbuyingruntime/buyer_preferences.py
+app/carbuyingruntime/financing.py
+app/carbuyingruntime/hooks.py
+app/carbuyingruntime/inventory.py
+app/carbuyingruntime/preference_tools.py
+app/carbuyingruntime/session.py
+app/carbuyingruntime/steering.py
+app/carbuyingruntime/tools.py
+app/carbuyingruntime/skills/
+app/carbuyingruntime/.venv/
