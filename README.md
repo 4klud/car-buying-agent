@@ -226,3 +226,7 @@ controls, and appropriate monitoring.
 - Evaluate production-ready session storage.
 - Implement authentication and authorization.
 - Add deployment configuration, monitoring, and observability.
+
+## Developer Command Reference
+
+For Git workflows, local testing, AWS CLI commands, dependency management, and AgentCore deployment instructions, see the [Command Reference](COMMANDS.md).

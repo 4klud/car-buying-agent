@@ -1,0 +1,25 @@
+{
+  "name": "carbuyingagent",
+  "version": 2,
+  "managedBy": "CDK",
+  "runtimes": [
+    {
+      "name": "carbuyingruntime",
+      "build": "CodeZip",
+      "entrypoint": "main.py",
+      "codeLocation": "app/carbuyingruntime",
+      "runtimeVersion": "PYTHON_3_14",
+      "protocol": "HTTP",
+      "authorizerType": "AWS_IAM"
+    }
+  ],
+  "memories": [],
+  "knowledgeBases": [],
+  "credentials": [],
+  "evaluators": [],
+  "onlineEvalConfigs": [],
+  "agentCoreGateways": [],
+  "policyEngines": [],
+  "configBundles": [],
+  "harnesses": []
+}
