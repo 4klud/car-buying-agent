@@ -1,6 +1,8 @@
 
 # Car-Buying AI Agent
 
+[![Python CI](https://github.com/4klud/car-buying-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/4klud/car-buying-agent/actions/workflows/ci.yml)
+
 An AI-powered car-buying assistant built with Python, Strands Agents,
 and Amazon Bedrock.
 
