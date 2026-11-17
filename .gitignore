@@ -33,6 +33,7 @@ sessions/
 agentcore/.cli/*
 agentcore/.cache/
 agentcore/cdk/cdk.out/
+agentcore/aws-targets.json
 
 # Node.js dependencies
 node_modules/
