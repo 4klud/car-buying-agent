@@ -32,7 +32,7 @@ def search_vehicles(
     )
 
 @tool
-def compare_vehicles(vehicle_ids: list[int]) -> list:
+def compare_vehicles(vehicle_ids: list[str]) -> list:
     """Compare sample vehicles by price, mileage, and year."""
 
     selected = [
