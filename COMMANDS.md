@@ -44,3 +44,189 @@
 |`npm install`|Install CDK project dependencies||
 |`npm run build`|Compile the TypeScript CDK project||
 |`./node_modules/.bin/cdk --version`|Display the CDK CLI version||
+
+
+# Week 6 — AgentCore Security, Observability & CI/CD Commands
+
+## 1. AWS Account and Identity Verification
+
+```bash
+# Confirm active AWS identity
+aws sts get-caller-identity
+
+# Show configured AWS region
+aws configure get region
+
+# List configured AWS CLI profiles
+aws configure list-profiles
+```
+
+## 2. AgentCore Runtime Verification
+
+```bash
+# Check AgentCore deployment status
+agentcore status
+
+# List AgentCore runtimes
+aws bedrock-agentcore-control list-agent-runtimes \
+  --region us-west-2
+
+# Display AgentCore CLI help
+agentcore --help
+```
+
+**Important:** `agentcore deploy --target default` modifies the deployment. Do not use it as a status-checking command.
+
+## 3. IAM Security Validation
+
+```bash
+# List IAM roles
+aws iam list-roles \
+  --query 'Roles[].RoleName' \
+  --output table
+
+# Inspect a specific IAM role
+aws iam get-role \
+  --role-name <ROLE_NAME>
+
+# List attached managed policies
+aws iam list-attached-role-policies \
+  --role-name <ROLE_NAME>
+
+# List inline role policies
+aws iam list-role-policies \
+  --role-name <ROLE_NAME>
+
+# Inspect an inline IAM policy
+aws iam get-role-policy \
+  --role-name <ROLE_NAME> \
+  --policy-name <POLICY_NAME>
+```
+
+Replace the placeholders with the deployed IAM role and policy names.
+
+## 4. CloudWatch Observability
+
+```bash
+# Discover CloudWatch log groups
+aws logs describe-log-groups \
+  --log-group-name-prefix /aws/bedrock-agentcore \
+  --region us-west-2
+
+# Follow runtime logs
+aws logs tail "<LOG_GROUP_NAME>" \
+  --follow \
+  --region us-west-2
+
+# Retrieve recent log events
+aws logs tail "<LOG_GROUP_NAME>" \
+  --since 1h \
+  --region us-west-2
+
+# List CloudWatch alarms
+aws cloudwatch describe-alarms \
+  --region us-west-2
+```
+
+The log group name must be obtained from the deployed environment.
+
+## 5. CDK Infrastructure Validation
+
+```bash
+# Navigate to CDK project
+cd agentcore/cdk
+
+# Validate TypeScript compilation
+npx tsc --noEmit
+
+# Synthesize CloudFormation templates
+npx cdk synth
+
+# Compare local infrastructure with deployed stack
+npx cdk diff
+
+# Return to repository root
+cd ../..
+```
+
+`cdk diff` is useful for reviewing IAM policy changes before deployment.
+
+## 6. Unit Testing
+
+```bash
+# Execute the full unit test suite
+python -m unittest discover -s tests -v
+
+# Run a specific test module
+python -m unittest tests.test_tools -v
+
+# Check for whitespace errors
+git diff --check
+```
+
+Week 6 baseline: **45 passing unit tests**.
+
+Adjust the specific test module name to match the repository.
+
+## 7. GitHub Actions
+
+```bash
+# List recent workflow runs
+gh run list
+
+# View details of a workflow run
+gh run view <RUN_ID>
+
+# View failed workflow logs
+gh run view <RUN_ID> --log-failed
+
+# Check pull request status
+gh pr status
+
+# List pull requests
+gh pr list
+```
+
+## 8. Git Branch Management
+
+```bash
+# Synchronize main
+git switch main
+git pull --ff-only origin main
+
+# Check working tree
+git status --short
+
+# Review changes
+git diff
+
+# Check commit history
+git log --oneline -10
+
+# Create Week 7 branch
+git switch -c feature/week-7-agent-evaluation
+```
+
+## 9. Deployment Commands — Use With Caution
+
+The following commands can change AWS resources.
+
+```bash
+# Build AgentCore deployment artifacts
+agentcore build
+
+# Deploy AgentCore runtime
+agentcore deploy --target default
+```
+
+Before deploying, confirm the AWS account, region, current Git branch, and CDK changes. Deploy only when intentionally updating the environment.
+
+## 10. Week 6 Completion Reference
+
+- AgentCore Runtime: READY
+- IAM security hardening: Completed
+- CloudWatch observability: Verified
+- Unit tests: 45 passing
+- GitHub Actions: Configured
+- Week 6 PR: #11 merged into main
+
