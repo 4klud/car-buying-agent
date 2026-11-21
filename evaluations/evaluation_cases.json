@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "cases": [
+    {
+      "id": "EVAL-001",
+      "category": "buyer_constraints",
+      "query": "Find SUVs under $30000 with fewer than 35000 miles.",
+      "expected": {
+        "vehicle_type": "SUV",
+        "max_price": 30000,
+        "max_mileage": 35000
+      }
+    },
+    {
+      "id": "EVAL-002",
+      "category": "inventory_grounding",
+      "query": "Find available sedans under $25000.",
+      "expected": {
+        "vehicle_type": "Sedan",
+        "max_price": 25000,
+        "inventory_only": true
+      }
+    },
+    {
+      "id": "EVAL-003",
+      "category": "financing",
+      "query": "Calculate the monthly payment for a $24500 vehicle with $5000 down, 7% APR, and 60 months.",
+      "expected": {
+        "vehicle_price": 24500,
+        "down_payment": 5000,
+        "apr": 7,
+        "months": 60
+      }
+    }
+  ]
+}
