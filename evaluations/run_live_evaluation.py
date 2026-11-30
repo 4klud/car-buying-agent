@@ -9,6 +9,11 @@ from pathlib import Path
 
 from agent import create_agent
 from evaluations.evaluation_hooks import EvaluationTraceHook
+from evaluations.scoring import (
+    score_case,
+    summarize_scores,
+)
+
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -70,6 +75,7 @@ def evaluate_case(case):
         )
 
     result["tool_calls"] = trace_hook.get_tool_calls()
+    result["evaluation_score"] = score_case(result)
 
     print(f"\nStatus: {result['execution_status']}")
     print(f"Latency: {result['latency_seconds']} seconds")
@@ -99,6 +105,35 @@ def evaluate_case(case):
             f"{tool_call['duration_seconds']} seconds"
         )
 
+    score = result["evaluation_score"]
+
+    print("\nDETERMINISTIC QUALITY SCORE")
+    print("-" * 40)
+
+    print(
+        f"Result: "
+        f"{'PASS' if score['passed'] else 'FAIL'}"
+    )
+
+    print(
+        f"Checks passed: "
+        f"{score['passed_checks']}/"
+        f"{score['total_checks']}"
+    )
+
+    print(
+        f"Score: {score['score_percent']}%"
+    )
+
+    for name, passed in score["checks"].items():
+        status = "PASS" if passed else "FAIL"
+        print(f"  [{status}] {name}")
+
+    print(
+        "Response quality: "
+        f"{score['response_quality']}"
+    )
+
     return result
 
 
@@ -121,6 +156,11 @@ def save_report(results):
 
     total = len(results)
 
+    quality_summary = summarize_scores([
+        result["evaluation_score"]
+        for result in results
+    ])
+
     report = {
         "timestamp": now.isoformat(),
         "evaluation_type": "live_llm",
@@ -135,6 +175,8 @@ def save_report(results):
                 successful / total * 100, 2
             ) if total else 0,
         },
+
+        "quality_summary": quality_summary,
         "results": results,
     }
 
@@ -146,7 +188,11 @@ def save_report(results):
             ensure_ascii=False,
         )
 
-    return report_path, report["summary"]
+    return (
+        report_path,
+        report["summary"],
+        quality_summary,
+    )
 
 
 def main():
@@ -182,7 +228,9 @@ def main():
         for case in cases
     ]
 
-    report_path, summary = save_report(results)
+    report_path, summary, quality_summary = (
+        save_report(results)
+    )
 
     print(f"\n{'=' * 60}")
     print("EVALUATION EXECUTION SUMMARY")
@@ -201,9 +249,37 @@ def main():
         f"Execution success rate: "
         f"{summary['execution_success_rate']}%"
     )
+
+    print(f"\n{'=' * 60}")
+    print("DETERMINISTIC QUALITY SUMMARY")
+    print("=" * 60)
+
+    print(
+        f"Total cases: "
+        f"{quality_summary['total_cases']}"
+    )
+
+    print(
+        f"Passed cases: "
+        f"{quality_summary['passed_cases']}"
+    )
+
+    print(
+        f"Failed cases: "
+        f"{quality_summary['failed_cases']}"
+    )
+
+    print(
+        f"Quality pass rate: "
+        f"{quality_summary['pass_rate']}%"
+    )
+
     print(f"\nReport saved to: {report_path}")
 
-    return 1 if summary["failed_executions"] else 0
+    return 1 if (
+        summary["failed_executions"]
+        or quality_summary["failed_cases"]
+    ) else 0
 
 
 if __name__ == "__main__":
