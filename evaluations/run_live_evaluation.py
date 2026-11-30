@@ -6,7 +6,9 @@ import time
 from datetime import datetime, timezone
 from pathlib import Path
 
+
 from agent import create_agent
+from evaluations.evaluation_hooks import EvaluationTraceHook
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -33,6 +35,7 @@ def evaluate_case(case):
     print("=" * 60)
 
     start_time = time.perf_counter()
+    trace_hook = EvaluationTraceHook()
 
     result = {
         "id": case["id"],
@@ -43,10 +46,14 @@ def evaluate_case(case):
         "response": None,
         "latency_seconds": None,
         "error": None,
+        "tool_calls": [],
     }
 
     try:
-        agent = create_agent(stateless=True)
+        agent = create_agent(
+            stateless=True,
+            additional_hooks=[trace_hook],
+        )
 
         response = agent(case["query"])
 
@@ -62,6 +69,8 @@ def evaluate_case(case):
             3,
         )
 
+    result["tool_calls"] = trace_hook.get_tool_calls()
+
     print(f"\nStatus: {result['execution_status']}")
     print(f"Latency: {result['latency_seconds']} seconds")
 
@@ -70,6 +79,25 @@ def evaluate_case(case):
 
     if result["error"]:
         print(f"\nError: {result['error']}")
+
+    print(f"\nTool calls captured: {len(result['tool_calls'])}")
+
+    for tool_call in result["tool_calls"]:
+        print(f"\nTool: {tool_call['tool_name']}")
+        print(f"Status: {tool_call['status']}")
+
+        print(
+            "Arguments:",
+            json.dumps(
+                tool_call["arguments"],
+                indent=2,
+            ),
+        )
+
+        print(
+            f"Duration: "
+            f"{tool_call['duration_seconds']} seconds"
+        )
 
     return result
 

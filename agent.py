@@ -23,7 +23,11 @@ logging.basicConfig(
 )
 
 # Agent configuration
-def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
+def create_agent(
+        session_id: str = "buyer-demo", 
+        stateless: bool = False, 
+        additional_hooks=None,
+):
     """Create the car-buying agent with tools, hooks, plugins and steering guidance."""
 
     model = BedrockModel(
@@ -199,10 +203,15 @@ def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
         else stateless_system_prompt
     )
 
+    hooks = [ToolLoggingHook()]
+
+    if additional_hooks:
+        hooks.extend(additional_hooks)
+
     agent = Agent(
         model=model,
         tools=tools,
-        hooks=[ToolLoggingHook()],
+        hooks=hooks,
         plugins=plugins,
         system_prompt=system_prompt,
         session_manager=session_manager,
