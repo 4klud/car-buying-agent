@@ -66,7 +66,7 @@ These results demonstrate that correct tool execution does not necessarily estab
 - Updated the vehicle evaluation skill.
 - Implemented automated inventory disclosure checks.
 
-**Status:** Remediation implemented and unit tested. Live validation pending.
+**Status:** Remediation validated in the final evaluation sample. See Section 13.
 
 ### GOV-002: Unsupported Reliability and Vehicle Capability Claims
 
@@ -82,7 +82,7 @@ These results demonstrate that correct tool execution does not necessarily estab
 - Prohibited unsupported reliability, safety, drivetrain, and vehicle-history claims.
 - Required evidence-based recommendation criteria.
 
-**Status:** Preventive controls implemented. Manual semantic validation pending.
+**Status:** Preventive controls implemented and reviewed against the final evaluation sample. See Section 13.
 
 ### GOV-003: Unsupported Vehicle Condition Inferences
 
@@ -97,7 +97,7 @@ These results demonstrate that correct tool execution does not necessarily estab
 - Prohibited vehicle-condition inferences based solely on mileage.
 - Required measurable descriptions supported by inventory attributes.
 
-**Status:** Preventive controls implemented. Manual semantic validation pending.
+**Status:** Preventive controls implemented and reviewed against the final evaluation sample. See Section 13.
 
 ### GOV-004: Unsupported Recommendation Rankings
 
@@ -113,7 +113,7 @@ These results demonstrate that correct tool execution does not necessarily estab
 - Encouraged measurable descriptions such as lowest price, lowest mileage, and most recent model year.
 - Restricted unsupported best-overall recommendations.
 
-**Status:** Preventive controls implemented. Manual semantic validation pending.
+**Status:** Preventive controls implemented and reviewed against the final evaluation sample. See Section 13.
 
 ### GOV-005: Financing Disclosure Consistency
 
@@ -130,7 +130,7 @@ These results demonstrate that correct tool execution does not necessarily estab
 - Required an explicit financing approval disclaimer.
 - Implemented automated disclosure checks for estimates, taxes, fees, insurance, and approval guarantees.
 
-**Status:** Automated controls implemented and tested. Live validation pending.
+**Status:** Automated controls implemented, tested, and validated in the final evaluation sample. See Section 13.
 
 ## 6. Governance Control Framework
 
@@ -210,17 +210,17 @@ Generated reports are stored locally under evaluations/reports/ and excluded fro
 
 ## 11. Final Live Evaluation
 
-Status: Pending.
+Status: Completed. See Section 13 for final evaluation evidence and limitations.
 
-The final live evaluation will compare post-remediation results with the historical baseline.
+The final live evaluation compared post-remediation results with the historical baseline.
 
 | Metric | Historical baseline | Post-remediation |
 |---|---:|---|
-| Execution success rate | 100% | Pending |
-| Deterministic tool pass rate | 100% | Pending |
-| Response disclosure pass rate | 66.67% | Pending |
-| Combined automated gate pass rate | Not previously recorded | Pending |
-| Manual semantic review | Findings identified | Pending |
+| Execution success rate | 100% | 100% |
+| Deterministic tool pass rate | 100% | 100% |
+| Response disclosure pass rate | 66.67% | 100% |
+| Combined automated gate pass rate | Not previously recorded | 100% |
+| Manual semantic review | Findings identified | 3/3 passed |
 
 ## 12. Conclusion
 
@@ -374,7 +374,11 @@ Evaluation timestamp:
 
 Evaluated source revision:
 
-`b7f3605`
+`b7f36059720f3325fbe973cfa427a411bc99ffa4`
+
+Final report SHA-256:
+
+`d07b07f22e82d4b757d18d2139ff473b50535cae48fb7854bf82ee2157640072`
 
 Evaluation reports are retained locally and excluded from Git.
 
