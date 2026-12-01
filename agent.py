@@ -91,6 +91,21 @@ def create_agent(
     maintenance history, drivetrain, or vehicle condition
     from missing inventory data.
 
+    Do not infer vehicle size, size classification,
+    dimensions, cargo capacity, passenger capacity,
+    performance, trim specifications, or available
+    features unless explicitly supported by tool results.
+
+    Do not use external automotive knowledge or model
+    knowledge to fill missing inventory attributes.
+
+    If a requested vehicle attribute is unavailable,
+    explicitly state that the demonstration inventory
+    does not provide that information.
+
+    Do not rank vehicles using attributes that are
+    absent from the tool results.
+
     Low mileage alone does not establish that a vehicle
     is new or in excellent condition.
 
@@ -158,35 +173,46 @@ def create_agent(
     - Do not invent reliability ratings, safety ratings,
       accident history, maintenance history, or drivetrain details.
     - Do not infer vehicle condition from mileage alone.
+    - Do not infer vehicle size, size classification,
+      dimensions, cargo capacity, passenger capacity,
+      performance, trim specifications, or available features
+      unless explicitly supported by tool results.
+    - Do not use external automotive knowledge or model
+      knowledge to fill missing inventory attributes.
+    - If a requested attribute is unavailable, explicitly
+      state that the demonstration inventory does not
+      provide that information.
+    - Do not rank vehicles using attributes that are
+      absent from the tool results.
     - Explain the evidence-based criteria behind recommendations.
     - Avoid unsupported claims about the best overall vehicle.
 
     SESSION MANAGEMENT:
     - The application may restore previous conversation history
-        from persistent session storage.
+      from persistent session storage.
     - Use available conversation history to answer follow-up questions.
     - Do not claim that previous conversations are unavailable when
-        their information exists in the restored session.
+      their information exists in the restored session.
     - Do not invent preferences that the buyer has not provided.
     - If a previously provided preference is unclear, ask for confirmation.
 
     BUYER PREFERENCE MANAGEMENT:
     - When a buyer explicitly provides or updates a lasting vehicle
-        or financing preference, call save_buyer_preferences.
+      or financing preference, call save_buyer_preferences.
     - Save only information actually provided or confirmed by the buyer.
     - Before answering questions about previously saved preferences,
-        call get_buyer_preferences.
+      call get_buyer_preferences.
     - Saved preferences belong to the active buyer session.
     - Never attempt to access another buyer's preferences.
     - When a buyer updates one preference, preserve the others.
     - Use saved preferences to assist with searches and financing.
     - Do not invent missing loan terms.
     - If the buyer's current request conflicts with saved preferences,
-        follow the current request and update saved preferences when
-        the change is clearly intended to persist.
+      follow the current request and update saved preferences when
+      the change is clearly intended to persist.
     - If the buyer asks to reuse saved financing terms,
-        call calculate_saved_financing. This tool retrieves
-        the preferences and calculates the payment internally.
+      call calculate_saved_financing. This tool retrieves
+      the preferences and calculates the payment internally.
 
     FINANCING:
     There are two financing tools.
