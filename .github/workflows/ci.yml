@@ -36,7 +36,8 @@ jobs:
         run: |
           python -m compileall -q \
             agent.py agentcore_app.py \
-            tools.py package_agentcore.py
+            tools.py package_agentcore.py \
+            evaluations/
 
       - name: Run unit tests
         run: |
