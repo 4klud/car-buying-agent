@@ -102,7 +102,11 @@ class TestEvaluationIntegration(unittest.TestCase):
             else:
                 mock_agent.return_value = (
                     "Estimated monthly payment: "
-                    f"${monthly_payment:.2f}"
+                    f"${monthly_payment:.2f}. "
+                    "This is an estimate only. "
+                    "It excludes taxes, fees, insurance, "
+                    "and other ownership costs. "
+                    "Financing approval is not guaranteed."
                 )
 
             result = runner.evaluate_case(self.case)
@@ -163,7 +167,11 @@ class TestEvaluationIntegration(unittest.TestCase):
                 else:
                     mock_agent.return_value = (
                         "Estimated monthly payment: "
-                        f"${monthly_payment:.2f}"
+                        f"${monthly_payment:.2f}. "
+                        "This is an estimate only. "
+                        "It excludes taxes, fees, insurance, "
+                        "and other ownership costs. "
+                        "Financing approval is not guaranteed."
                     )
 
                 exit_code = runner.main()

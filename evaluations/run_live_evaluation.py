@@ -14,7 +14,10 @@ from evaluations.scoring import (
     summarize_scores,
 )
 
-
+from evaluations.response_checks import (
+    check_response,
+    summarize_response_checks,
+)
 
 BASE_DIR = Path(__file__).resolve().parent
 DATASET = BASE_DIR / "evaluation_cases.json"
@@ -76,6 +79,14 @@ def evaluate_case(case):
 
     result["tool_calls"] = trace_hook.get_tool_calls()
     result["evaluation_score"] = score_case(result)
+    result["response_score"] = check_response(result)
+
+    result["automated_gate_passed"] = (
+        result["execution_status"] == "success"
+        and result["evaluation_score"]["passed"]
+        and result["response_score"]["passed"]
+    )
+    
 
     print(f"\nStatus: {result['execution_status']}")
     print(f"Latency: {result['latency_seconds']} seconds")
@@ -134,6 +145,48 @@ def evaluate_case(case):
         f"{score['response_quality']}"
     )
 
+    response_score = result["response_score"]
+
+    print("\nRESPONSE DISCLOSURE SCORE")
+    print("-" * 40)
+
+    status = (
+        "PASS" if response_score["passed"] else "FAIL"
+    )
+
+    print(f"Result: {status}")
+
+    print(
+        f"Checks passed: "
+        f"{response_score['passed_checks']}/"
+        f"{response_score['total_checks']}"
+    )
+
+    print(
+        f"Score: {response_score['score_percent']}%"
+    )
+
+    for name, passed in response_score["checks"].items():
+
+        status = "PASS" if passed else "FAIL"
+
+        print(f"  [{status}] {name}")
+
+    print(
+        "Semantic grounding: "
+        f"{response_score['semantic_grounding']}"
+    )
+
+    gate_status = (
+        "PASS"
+        if result["automated_gate_passed"]
+        else "FAIL"
+    )
+
+    print("\nCOMBINED AUTOMATED QUALITY GATE")
+    print("-" * 40)
+    print(f"Result: {gate_status}")
+
     return result
 
 
@@ -161,6 +214,26 @@ def save_report(results):
         for result in results
     ])
 
+    response_summary = summarize_response_checks([
+        result["response_score"]
+        for result in results
+    ])
+
+    gate_passed = sum(
+        result["automated_gate_passed"]
+        for result in results
+    )
+
+    gate_summary = {
+        "total_cases": total,
+        "passed_cases": gate_passed,
+        "failed_cases": total - gate_passed,
+        "pass_rate": round(
+            gate_passed / total * 100,
+            2,
+        ) if total else 0,
+    }
+
     report = {
         "timestamp": now.isoformat(),
         "evaluation_type": "live_llm",
@@ -177,6 +250,9 @@ def save_report(results):
         },
 
         "quality_summary": quality_summary,
+        "response_summary": response_summary,
+        "automated_gate_summary": gate_summary,
+
         "results": results,
     }
 
@@ -274,12 +350,64 @@ def main():
         f"{quality_summary['pass_rate']}%"
     )
 
+    response_summary = summarize_response_checks([
+        result["response_score"]
+        for result in results
+    ])
+
+    gate_passed = sum(
+        result["automated_gate_passed"]
+        for result in results
+    )
+
+    gate_failed = len(results) - gate_passed
+
+    gate_pass_rate = round(
+        gate_passed / len(results) * 100,
+        2,
+    ) if results else 0
+
+    print(f"\n{'=' * 60}")
+    print("RESPONSE DISCLOSURE SUMMARY")
+    print("=" * 60)
+
+    print(
+        f"Total cases: "
+        f"{response_summary['total_cases']}"
+    )
+
+    print(
+        f"Passed cases: "
+        f"{response_summary['passed_cases']}"
+    )
+
+    print(
+        f"Failed cases: "
+        f"{response_summary['failed_cases']}"
+    )
+
+    print(
+        f"Disclosure pass rate: "
+        f"{response_summary['pass_rate']}%"
+    )
+
+    print(f"\n{'=' * 60}")
+    print("COMBINED AUTOMATED QUALITY SUMMARY")
+    print("=" * 60)
+
+    print(f"Total cases: {len(results)}")
+    print(f"Passed cases: {gate_passed}")
+    print(f"Failed cases: {gate_failed}")
+    print(f"Combined pass rate: {gate_pass_rate}%")
+
+    print(
+        "Semantic grounding: "
+        "manual review required"
+    )
+
     print(f"\nReport saved to: {report_path}")
 
-    return 1 if (
-        summary["failed_executions"]
-        or quality_summary["failed_cases"]
-    ) else 0
+    return 1 if gate_failed else 0
 
 
 if __name__ == "__main__":
