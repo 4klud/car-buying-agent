@@ -227,3 +227,174 @@ The final live evaluation will compare post-remediation results with the histori
 The Week 7 governance implementation establishes a layered AI evaluation framework combining preventive instructions, deterministic business logic, structured execution evidence, automated disclosure checks, evaluation quality gates, and human semantic review.
 
 The framework improves evaluation transparency and provides a reproducible mechanism for identifying selected agent behavior deficiencies without claiming comprehensive hallucination detection or regulatory compliance.
+
+## 13. Final Governance Validation
+
+### 13.1 Evaluation Environment
+
+| Property | Value |
+|---|---|
+| Evaluation date | December 1, 2026 |
+| Evaluated source commit | b7f3605 |
+| Model | Claude Sonnet 4.6 |
+| Model ID | us.anthropic.claude-sonnet-4-6 |
+| AWS region | us-west-2 |
+| Agent mode | Stateless |
+| Inventory | 100 synthetic vehicle records |
+| Evaluation scenarios | 3 |
+| Automated regression tests | 128 |
+| CLI exit code | 0 |
+
+The final evaluation was executed locally using the AWS Strands agent with live Amazon Bedrock inference. The deployed AgentCore runtime was not modified or evaluated during this checkpoint.
+
+### 13.2 Additional Governance Finding
+
+#### GOV-006: Unsupported Vehicle Size and Classification Claims
+
+**Severity:** Medium
+
+**Evidence:** During the first post-remediation evaluation, EVAL-001 described the Subaru Forester as the largest SUV among the returned vehicles. The inventory did not contain vehicle dimensions, cargo capacity, passenger capacity, or size classifications.
+
+**Risk:** Unsupported vehicle comparisons could influence buyer decisions despite insufficient supporting evidence.
+
+**Remediation:**
+
+- Strengthened the stateful and stateless system prompts.
+- Updated the vehicle evaluation skill.
+- Prohibited unsupported vehicle size, capacity, performance, trim, and feature claims.
+- Prohibited external automotive knowledge from being used to fill missing inventory attributes.
+- Required recommendations to use attributes supported by tool results.
+- Required explicit acknowledgment when requested attributes are unavailable.
+
+**Implementation commit:** b7f3605
+
+**Validation:** The targeted EVAL-001 evaluation and subsequent three-case regression evaluation contained no unsupported vehicle size or classification claims.
+
+**Status:** Remediation validated within the evaluated sample.
+
+### 13.3 Targeted Remediation Evaluation
+
+| Metric | Result |
+|---|---|
+| Evaluation case | EVAL-001 |
+| Execution status | Success |
+| Deterministic checks | 9/9 |
+| Disclosure checks | 2/2 |
+| Combined automated gate | Pass |
+| Manual semantic review | Pass with minor wording caveat |
+| Agent latency | 6.257 seconds |
+| CLI exit code | 0 |
+
+Targeted evaluation evidence:
+
+`evaluations/reports/live_evaluation_20261201T221204998153Z.json`
+
+SHA-256:
+
+`e68a20e1469c31348130407bf84dae475d8ffbaaea2bc49a66cb313a48046518`
+
+The targeted response contained no unsupported size claims. A minor wording issue concerning the scope of the lowest-mileage comparison was identified and did not recur in the final evaluation.
+
+### 13.4 Final Live Regression Evaluation
+
+| Evaluation | Deterministic Checks | Disclosure Checks | Combined Gate | Manual Review | Latency |
+|---|---:|---:|---|---|---:|
+| EVAL-001 | 9/9 | 2/2 | Pass | Pass | 9.530 s |
+| EVAL-002 | 8/8 | 2/2 | Pass | Pass | 6.670 s |
+| EVAL-003 | 7/7 | 4/4 | Pass | Pass | 3.810 s |
+| Total | 24/24 | 8/8 | 3/3 | 3/3 | 20.010 s |
+
+Aggregate results:
+
+- Execution success rate: 100%.
+- Deterministic evaluation pass rate: 100%.
+- Response disclosure pass rate: 100%.
+- Combined automated quality gate pass rate: 100%.
+- Individual automated checks: 32/32.
+- Manual semantic review: 3/3 scenarios passed.
+- Average execution latency: 6.670 seconds.
+- CLI exit code: 0.
+
+### 13.5 Historical Baseline Comparison
+
+| Metric | Historical Baseline | Final Evaluation |
+|---|---:|---:|
+| Execution success rate | 100% | 100% |
+| Deterministic tool pass rate | 100% | 100% |
+| Response disclosure pass rate | 66.67% | 100% |
+| Individual disclosure checks | 7/8 | 8/8 |
+| Combined automated gate | Not recorded | 100% |
+| Material unsupported vehicle claims | Observed | None observed |
+| Average agent latency | 4.754 s | 6.670 s |
+
+Response disclosure compliance improved by 33.33 percentage points across the three evaluation scenarios.
+
+Individual disclosure check compliance improved by 12.5 percentage points.
+
+The latency observations are based on a small evaluation sample and do not establish a statistically significant performance regression.
+
+### 13.6 Final Governance Findings Disposition
+
+| Finding | Final Assessment |
+|---|---|
+| GOV-001 — Missing inventory disclosure | Remediation validated |
+| GOV-002 — Unsupported reliability claims | Not observed in final sample |
+| GOV-003 — Unsupported condition inferences | Not observed in final sample |
+| GOV-004 — Unsupported recommendation rankings | Remediation validated |
+| GOV-005 — Financing disclosure consistency | Validated |
+| GOV-006 — Unsupported vehicle size claims | Remediation validated |
+
+### 13.7 Manual Semantic Review
+
+Manual review compared the final model-generated responses with captured tool execution evidence.
+
+The review confirmed:
+
+- All displayed SUV and sedan records matched the returned inventory attributes.
+- Buyer price and mileage constraints were respected.
+- Fictional inventory was explicitly disclosed.
+- Recommendations were based on available price, mileage, model year, and fuel attributes.
+- No material unsupported vehicle size, reliability, drivetrain, or condition claims were observed.
+- Financing values matched the calculation tool results.
+- Required financing disclosures were present.
+
+A minor wording observation remains concerning the grouping of recent model years in EVAL-002. This does not constitute a material governance failure.
+
+Manual review was performed separately from the automated quality gate. The generated JSON report continues to identify semantic grounding as requiring manual review.
+
+### 13.8 Final Audit Evidence
+
+Final evaluation report:
+
+`evaluations/reports/live_evaluation_20261201T221558001295Z.json`
+
+Evaluation timestamp:
+
+`2026-12-01T22:15:58.001295+00:00`
+
+Evaluated source revision:
+
+`b7f3605`
+
+Evaluation reports are retained locally and excluded from Git.
+
+### 13.9 Residual Risks and Limitations
+
+- The evaluation dataset contains only three scenarios.
+- Response disclosure checks use rule-based heuristics and may produce false positives or false negatives.
+- Semantic grounding is not automatically evaluated.
+- Prompt and skill instructions cannot guarantee model compliance.
+- Automated tool scoring does not independently validate every statement in the final response.
+- The strict-price evaluation boundary differs from the inclusive maximum-price filtering behavior.
+- Skill activation was not recorded during the final evaluation.
+- The evaluation quality gate is not a production runtime response-blocking mechanism.
+- The updated governance controls have not been deployed to the existing AgentCore runtime.
+- Additional evaluation scenarios and repeated trials are necessary to establish broader reliability.
+
+### 13.10 Final Conclusion
+
+Week 7 established a layered AI evaluation and governance framework incorporating deterministic tool validation, structured execution tracing, response disclosure checks, automated quality gates, live model evaluation, and manual semantic review.
+
+The final three-case evaluation achieved 100% automated pass rates, with no material unsupported vehicle claims observed during manual review.
+
+The results demonstrate measurable improvements within the evaluated sample without claiming comprehensive hallucination prevention or universal model compliance.
