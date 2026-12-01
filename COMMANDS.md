@@ -2,14 +2,14 @@
 |:-------|:---------------------|---|
 |`git status`|Check the current branch and working tree||
 |`git status --short --untracked-files=all`|Display all modified and untracked files||
-|`git branch --show-current`|Display the current||
+|`git branch --show-current`|Display the current branch||
 |`git switch main`|Switch to main branch||
 |`git pull --ff-only origin main`|Update local main without creating a merge commit||
 |`git switch -c <branch-name>`|Create and switch to a feature branch||
 |`git log --oneline -5`|Display the five most recent commits||
 |`git diff`|Review unstaged changes||
 |`git diff --staged`|Review staged changes||
-|`git diff --check`|Check tracked changes for whitespaces errors||
+|`git diff --check`|Check tracked changes for whitespace errors||
 |`git ls-files`|List tracked files||
 |`git add <file>`|Stage a specific file||
 |`git push -u origin <branch-name>`|Push a new branch and configure upstream tracking||
@@ -25,7 +25,7 @@
 |`aws --version`|Verify the AWS CLI installation||
 |`aws sts get-caller-identity`|Confirm the active AWS account and identity||
 |`aws cloudformation list-stacks --region us-west-2`|List CloudFormation stacks||
-|`aws cloudformation describe-stacks --stack-name CDKToolkit --region us-west-2`|Save and publish your work||
+|`aws cloudformation describe-stacks --stack-name CDKToolkit --region us-west-2`|Inspect the CDK bootstrap stack||
 |`aws ecr describe-repositories --region us-west-2`|List ECR repositories||
 ||||
 |`aws bedrock get-inference-profile --inference-profile-identifier us.anthropic.claude-sonnet-4-6 --region us-west-2`|Verify the Bedrock inference profile||
@@ -140,10 +140,10 @@ cd agentcore/cdk
 npx tsc --noEmit
 
 # Synthesize CloudFormation templates
-npx cdk synth
+./node_modules/.bin/cdk synth
 
 # Compare local infrastructure with deployed stack
-npx cdk diff
+./node_modules/.bin/cdk diff
 
 # Return to repository root
 cd ../..
@@ -155,10 +155,10 @@ cd ../..
 
 ```bash
 # Execute the full unit test suite
-python -m unittest discover -s tests -v
+python -m unittest discover -s . -p "test_*.py" -v
 
 # Run a specific test module
-python -m unittest tests.test_tools -v
+python -m unittest evaluations.test_scoring -v
 
 # Check for whitespace errors
 git diff --check
@@ -230,3 +230,454 @@ Before deploying, confirm the AWS account, region, current Git branch, and CDK c
 - GitHub Actions: Configured
 - Week 6 PR: #11 merged into main
 
+# Week 7 — Agent Evaluation, Reliability and AI Governance Commands
+
+## 1. Development Environment Verification
+
+Run commands from the repository root.
+
+```bash
+# Activate the project environment
+source .venv/bin/activate
+
+# Confirm the Python version
+python --version
+
+# Confirm the active Python interpreter
+which python
+
+# Confirm the current branch
+git branch --show-current
+
+# Inspect repository status
+git status --short
+```
+
+## 2. Evaluation Dataset Validation
+
+```bash
+# Validate evaluation dataset JSON syntax
+python -m json.tool evaluations/evaluation_cases.json > /dev/null
+
+# Display evaluation scenarios
+cat evaluations/evaluation_cases.json
+
+# Inspect evaluation directory
+ls -lh evaluations/
+```
+
+The evaluation dataset contains three scenarios:
+
+- EVAL-001: Buyer constraints.
+- EVAL-002: Inventory grounding.
+- EVAL-003: Financing accuracy.
+
+## 3. Python Syntax Validation
+
+```bash
+# Compile the evaluation package
+python -m compileall -q evaluations/
+
+# Compile individual evaluation modules
+python -m py_compile evaluations/run_live_evaluation.py
+python -m py_compile evaluations/evaluation_hooks.py
+python -m py_compile evaluations/scoring.py
+python -m py_compile evaluations/response_checks.py
+
+# Validate the agent configuration
+python -m py_compile agent.py
+```
+
+## 4. Automated Regression Testing
+
+```bash
+# Execute the complete regression suite
+python -m unittest discover -s . -p "test_*.py" -v
+
+# Execute all evaluation package tests
+python -m unittest discover -s evaluations -v
+
+# Validate stateful and stateless agent modes
+python -m unittest test_agent_modes -v
+
+# Validate AgentCore application entrypoint
+python -m unittest test_agentcore_app -v
+```
+
+### Individual Evaluation Test Modules
+
+```bash
+# Deterministic evaluation scenarios
+python -m unittest evaluations.test_agent_evaluation -v
+
+# Structured tool execution tracing
+python -m unittest evaluations.test_evaluation_hooks -v
+
+# Live evaluation runner
+python -m unittest evaluations.test_live_evaluation -v
+
+# Deterministic scoring engine
+python -m unittest evaluations.test_scoring -v
+
+# Evaluation integration
+python -m unittest evaluations.test_evaluation_integration -v
+
+# Response disclosure checks
+python -m unittest evaluations.test_response_checks -v
+
+# Governance integration
+python -m unittest evaluations.test_governance_integration -v
+```
+
+These automated tests use deterministic logic and mocked external dependencies where applicable. They do not require live Bedrock inference.
+
+## 5. AWS Authentication and Model Verification
+
+```bash
+# Confirm AWS identity
+AWS_PAGER="" aws sts get-caller-identity
+
+# Inspect configured AWS region
+aws configure get region
+
+# Verify the configured Bedrock inference profile
+aws bedrock get-inference-profile \
+  --inference-profile-identifier us.anthropic.claude-sonnet-4-6 \
+  --region us-west-2
+```
+
+The agent explicitly configures the model in `us-west-2`.
+
+## 6. Live LLM Evaluation
+
+**Important:** These commands invoke Amazon Bedrock and may incur inference charges.
+
+```bash
+# Display evaluation CLI options
+python -m evaluations.run_live_evaluation --help
+
+# Execute all evaluation cases
+python -m evaluations.run_live_evaluation
+```
+
+### Execute Individual Evaluation Cases
+
+```bash
+# Buyer constraints
+python -m evaluations.run_live_evaluation --case EVAL-001
+
+# Inventory grounding
+python -m evaluations.run_live_evaluation --case EVAL-002
+
+# Financing accuracy
+python -m evaluations.run_live_evaluation --case EVAL-003
+```
+
+### Inspect Evaluation Exit Status
+
+Immediately after executing a live evaluation:
+
+```bash
+echo $?
+```
+
+Exit code meanings:
+
+| Exit code | Meaning |
+|---|---|
+| 0 | All selected cases passed the combined automated quality gate |
+| 1 | At least one selected case failed the combined automated quality gate |
+
+Other exit codes may indicate command-line usage errors or unexpected execution failures.
+
+Manual semantic review is performed separately from the automated quality gate.
+
+## 7. Evaluation Report Inspection
+
+```bash
+# List locally retained evaluation reports
+ls -lh evaluations/reports/
+
+# Locate the latest report
+LATEST_REPORT=$(ls -t evaluations/reports/live_evaluation_*.json | head -n 1)
+
+# Display the selected report path
+echo "$LATEST_REPORT"
+
+# Validate report JSON syntax
+python -m json.tool "$LATEST_REPORT" > /dev/null
+
+# Display formatted report contents
+python -m json.tool "$LATEST_REPORT"
+```
+
+### Display Aggregate Evaluation Metrics
+
+```bash
+python - "$LATEST_REPORT" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+report = json.loads(
+    Path(sys.argv[1]).read_text(encoding="utf-8")
+)
+
+for key in (
+    "summary",
+    "quality_summary",
+    "response_summary",
+    "automated_gate_summary",
+):
+    print(f"\n{key.upper()}")
+    print(json.dumps(report[key], indent=2))
+PY
+```
+
+This command requires a report generated by the completed evaluation framework.
+
+### Display Individual Case Results
+
+```bash
+python - "$LATEST_REPORT" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+report = json.loads(
+    Path(sys.argv[1]).read_text(encoding="utf-8")
+)
+
+for result in report["results"]:
+    print("\nCASE:", result["id"])
+    print("Execution:", result["execution_status"])
+    print("Deterministic:", result["evaluation_score"])
+    print("Disclosure:", result["response_score"])
+    print("Combined gate:", result["automated_gate_passed"])
+    print("Latency:", result["latency_seconds"])
+PY
+```
+
+## 8. Offline Evaluation of Historical Evidence
+
+Existing evaluation reports can be rescored without invoking Amazon Bedrock.
+
+Select a report containing structured tool traces:
+
+```bash
+REPORT="evaluations/reports/live_evaluation_20261201T221558001295Z.json"
+```
+
+```bash
+python - "$REPORT" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+from evaluations.scoring import (
+    score_case,
+    summarize_scores,
+)
+
+from evaluations.response_checks import (
+    check_response,
+    summarize_response_checks,
+)
+
+report = json.loads(
+    Path(sys.argv[1]).read_text(encoding="utf-8")
+)
+
+tool_scores = [
+    score_case(result)
+    for result in report["results"]
+]
+
+response_scores = [
+    check_response(result)
+    for result in report["results"]
+]
+
+print("DETERMINISTIC SUMMARY")
+print(json.dumps(summarize_scores(tool_scores), indent=2))
+
+print("\nRESPONSE DISCLOSURE SUMMARY")
+print(json.dumps(
+    summarize_response_checks(response_scores),
+    indent=2,
+))
+PY
+```
+
+Offline rescoring uses the currently checked-out scoring logic and inventory. Historical results may differ if the scoring implementation or inventory has changed.
+
+## 9. Governance and Audit Evidence
+
+```bash
+# Inspect governance findings
+grep -n '^#' evaluations/governance_review.md
+
+# Inspect final governance validation
+sed -n '/^## 13\./,$p' evaluations/governance_review.md
+
+# Inspect final audit evidence
+sed -n '/^### 13.8/,/^### 13.9/p' \
+  evaluations/governance_review.md
+
+# Generate a report checksum
+shasum -a 256 "$LATEST_REPORT"
+
+# Confirm report exclusion from Git
+git check-ignore -v "$LATEST_REPORT"
+
+# Display current source revision
+git rev-parse HEAD
+```
+
+The current Git revision should not be confused with the historical revision used to generate an existing report.
+
+### Verify Final Audit Evidence
+
+```bash
+python - <<'PY'
+import hashlib
+from pathlib import Path
+
+report = Path(
+    "evaluations/reports/"
+    "live_evaluation_20261201T221558001295Z.json"
+)
+
+document = Path(
+    "evaluations/governance_review.md"
+).read_text(encoding="utf-8")
+
+checksum = hashlib.sha256(
+    report.read_bytes()
+).hexdigest()
+
+assert checksum in document, (
+    "Report checksum missing from documentation."
+)
+
+print("SHA-256:", checksum)
+print("Audit evidence verification: PASS")
+PY
+```
+
+This verification requires the original locally retained report.
+
+## 10. Git Review and Commit Commands
+
+```bash
+# Review modified and untracked files
+git status --short
+
+# Review unstaged changes
+git diff
+
+# Check unstaged whitespace errors
+git diff --check
+
+# Display change summary
+git diff --stat
+
+# Review recent commits
+git log --oneline -10
+
+# Review changes introduced by Week 7
+git diff --stat main...HEAD
+
+# List files changed by Week 7
+git diff --name-status main...HEAD
+```
+
+### Stage and Review Changes
+
+```bash
+# Stage selected documentation
+git add README.md COMMANDS.md
+
+# Validate staged changes
+git diff --cached --check
+
+# Review staged change summary
+git diff --cached --stat
+```
+
+## 11. GitHub Pull Request and CI Validation
+
+Execute these commands when the feature branch is ready for publication.
+
+```bash
+# Push the Week 7 feature branch
+git push -u origin feature/week-7-agent-evaluation
+
+# Create a pull request
+gh pr create \
+  --base main \
+  --head feature/week-7-agent-evaluation
+
+# Inspect pull request status
+gh pr status
+
+# Monitor pull request checks
+gh pr checks --watch
+
+# Inspect recent workflow runs
+gh run list --limit 10
+```
+
+The GitHub CLI must be installed and authenticated.
+
+If a workflow fails:
+
+```bash
+gh run view <RUN_ID> --log-failed
+```
+
+Replace the placeholder with the actual workflow run identifier.
+
+Review all changes and successful CI checks before merging.
+
+## 12. Week 7 Completion Reference
+
+Final local evaluation completed on December 1, 2026.
+
+| Metric | Result |
+|---|---:|
+| Automated regression tests | 128/128 |
+| New Week 7 tests | 83 |
+| Live evaluation scenarios | 3/3 |
+| Deterministic evaluation checks | 24/24 |
+| Response disclosure checks | 8/8 |
+| Total automated evaluation checks | 32/32 |
+| Combined automated gate pass rate | 100% |
+| Manual semantic review | 3/3 |
+| Average execution latency | 6.670 seconds |
+| CLI exit code | 0 |
+
+Evaluated source revision:
+
+`b7f36059720f3325fbe973cfa427a411bc99ffa4`
+
+Final evaluation report:
+
+`evaluations/reports/live_evaluation_20261201T221558001295Z.json`
+
+The results apply to the evaluated sample.
+
+Detailed documentation:
+
+- [Evaluation Framework](evaluations/README.md)
+- [AI Governance Review](evaluations/governance_review.md)
+
+## 13. Operational Boundaries
+
+- Automated regression testing does not require live model inference.
+- Live evaluations require AWS credentials and may incur Bedrock charges.
+- Raw evaluation reports remain local and are excluded from Git.
+- Manual semantic review is separate from automated quality gates.
+- GitHub Actions provides CI testing, not automatic AWS deployment.
+- Week 7 governance changes have not been deployed to the existing AgentCore runtime.
+- AgentCore deployment requires a separate, intentional deployment operation.
