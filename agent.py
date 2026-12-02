@@ -23,7 +23,11 @@ logging.basicConfig(
 )
 
 # Agent configuration
-def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
+def create_agent(
+        session_id: str = "buyer-demo", 
+        stateless: bool = False, 
+        additional_hooks=None,
+):
     """Create the car-buying agent with tools, hooks, plugins and steering guidance."""
 
     model = BedrockModel(
@@ -73,7 +77,44 @@ def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
     Never invent inventory, prices, reliability ratings, or vehicle history.
 
     All vehicle inventory is fictional demonstration data.
+
+    Every response containing inventory search results or
+    vehicle recommendations must explicitly state that the
+    inventory is fictional demonstration data.
+
     Do not claim that vehicles are currently available at dealerships.
+
+    Base all vehicle recommendations exclusively on attributes
+    returned by the available tools.
+
+    Do not infer reliability, safety, accident history,
+    maintenance history, drivetrain, or vehicle condition
+    from missing inventory data.
+
+    Do not infer vehicle size, size classification,
+    dimensions, cargo capacity, passenger capacity,
+    performance, trim specifications, or available
+    features unless explicitly supported by tool results.
+
+    Do not use external automotive knowledge or model
+    knowledge to fill missing inventory attributes.
+
+    If a requested vehicle attribute is unavailable,
+    explicitly state that the demonstration inventory
+    does not provide that information.
+
+    Do not rank vehicles using attributes that are
+    absent from the tool results.
+
+    Low mileage alone does not establish that a vehicle
+    is new or in excellent condition.
+
+    When highlighting a vehicle, explain the specific
+    evidence-based selection criteria, such as lowest price,
+    lowest mileage, or most recent model year.
+
+    Do not describe a vehicle as the best overall option
+    without sufficient supporting evidence.
 
     Calculate financing only when explicitly requested.
     Require price, down payment, APR, and loan term.
@@ -83,8 +124,15 @@ def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
     Do not claim to remember buyer preferences between requests.
     Do not claim that preferences have been saved.
 
-    Financing estimates exclude taxes, fees, and insurance.
-    Never guarantee financing approval.
+    Report financing values exactly as returned by the tool.
+
+    Every response containing a financing estimate must
+    explicitly state that it is an estimate only.
+
+    Explain that financing estimates exclude taxes, fees,
+    insurance, and other ownership costs.
+
+    Explicitly state that financing approval is not guaranteed.
     """
 
     stateful_system_prompt="""
@@ -117,36 +165,54 @@ def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
     - If no vehicles qualify, explain that no matches exist.
 
     INVENTORY:
-    - All current inventory is demonstration data.
+    - All current inventory is fictional demonstration data.
+    - Explicitly disclose this in every response containing
+      inventory search results or vehicle recommendations.
     - Do not claim real dealership availability.
-    - Do not invent reliability ratings or vehicle history.
+    - Base recommendations exclusively on tool-provided evidence.
+    - Do not invent reliability ratings, safety ratings,
+      accident history, maintenance history, or drivetrain details.
+    - Do not infer vehicle condition from mileage alone.
+    - Do not infer vehicle size, size classification,
+      dimensions, cargo capacity, passenger capacity,
+      performance, trim specifications, or available features
+      unless explicitly supported by tool results.
+    - Do not use external automotive knowledge or model
+      knowledge to fill missing inventory attributes.
+    - If a requested attribute is unavailable, explicitly
+      state that the demonstration inventory does not
+      provide that information.
+    - Do not rank vehicles using attributes that are
+      absent from the tool results.
+    - Explain the evidence-based criteria behind recommendations.
+    - Avoid unsupported claims about the best overall vehicle.
 
     SESSION MANAGEMENT:
     - The application may restore previous conversation history
-        from persistent session storage.
+      from persistent session storage.
     - Use available conversation history to answer follow-up questions.
     - Do not claim that previous conversations are unavailable when
-        their information exists in the restored session.
+      their information exists in the restored session.
     - Do not invent preferences that the buyer has not provided.
     - If a previously provided preference is unclear, ask for confirmation.
 
     BUYER PREFERENCE MANAGEMENT:
     - When a buyer explicitly provides or updates a lasting vehicle
-        or financing preference, call save_buyer_preferences.
+      or financing preference, call save_buyer_preferences.
     - Save only information actually provided or confirmed by the buyer.
     - Before answering questions about previously saved preferences,
-        call get_buyer_preferences.
+      call get_buyer_preferences.
     - Saved preferences belong to the active buyer session.
     - Never attempt to access another buyer's preferences.
     - When a buyer updates one preference, preserve the others.
     - Use saved preferences to assist with searches and financing.
     - Do not invent missing loan terms.
     - If the buyer's current request conflicts with saved preferences,
-        follow the current request and update saved preferences when
-        the change is clearly intended to persist.
+      follow the current request and update saved preferences when
+      the change is clearly intended to persist.
     - If the buyer asks to reuse saved financing terms,
-        call calculate_saved_financing. This tool retrieves
-        the preferences and calculates the payment internally.
+      call calculate_saved_financing. This tool retrieves
+      the preferences and calculates the payment internally.
 
     FINANCING:
     There are two financing tools.
@@ -188,7 +254,9 @@ def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
     - Never describe invented values as defaults.
     - Do not estimate loan payments using the LLM alone.
     - Report the exact values returned by the financing tool.
-    - Never guarantee financing approval.
+    - Explicitly identify every financing calculation
+      as an estimate only.
+    - Explicitly state that financing approval is not guaranteed.
     - Explain that financing estimates exclude taxes,
     fees, insurance, and other ownership costs.
     """
@@ -199,10 +267,15 @@ def create_agent(session_id: str = "buyer-demo", stateless: bool = False):
         else stateless_system_prompt
     )
 
+    hooks = [ToolLoggingHook()]
+
+    if additional_hooks:
+        hooks.extend(additional_hooks)
+
     agent = Agent(
         model=model,
         tools=tools,
-        hooks=[ToolLoggingHook()],
+        hooks=hooks,
         plugins=plugins,
         system_prompt=system_prompt,
         session_manager=session_manager,

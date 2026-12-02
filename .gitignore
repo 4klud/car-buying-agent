@@ -59,3 +59,6 @@ app/carbuyingruntime/steering.py
 app/carbuyingruntime/tools.py
 app/carbuyingruntime/skills/
 app/carbuyingruntime/.venv/
+
+# Generated live evaluation reports
+evaluations/reports/
