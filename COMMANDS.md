@@ -681,3 +681,223 @@ Detailed documentation:
 - GitHub Actions provides CI testing, not automatic AWS deployment.
 - Week 7 governance changes have not been deployed to the existing AgentCore runtime.
 - AgentCore deployment requires a separate, intentional deployment operation.
+
+---
+
+## Technical Maintenance — GitHub Actions and CDK Modernization
+
+### Objectives
+
+- Migrate GitHub Actions to Node.js 24 compatible versions.
+- Replace deprecated TypeScript module resolution.
+- Preserve existing CDK infrastructure definitions.
+- Validate application compatibility through regression testing.
+- Avoid unnecessary dependency upgrades and AWS deployments.
+
+### Create Maintenance Branch
+
+```bash
+git switch main
+git pull --ff-only origin main
+git switch -c maintenance/modernize-ci-and-cdk
+```
+
+### Inspect Environment and Dependencies
+
+```bash
+node --version
+npm --version
+
+cat .github/workflows/ci.yml
+cat agentcore/cdk/package.json
+cat agentcore/cdk/tsconfig.json
+
+(
+  cd agentcore/cdk &&
+  npm ls --depth=0
+)
+```
+
+### GitHub Actions Modernization
+
+Updated `.github/workflows/ci.yml`:
+
+| Action | Previous | Updated |
+|---|---|---|
+| Checkout | actions/checkout@v4 | actions/checkout@v5 |
+| Python setup | actions/setup-python@v5 | actions/setup-python@v6 |
+
+Both updated actions support Node.js 24.
+
+Python 3.13 and the existing CI test configuration were retained.
+
+```bash
+grep -n 'uses:' .github/workflows/ci.yml
+git diff -- .github/workflows/ci.yml
+git diff --check
+```
+
+Commit: `65009c5`
+
+### TypeScript Configuration Modernization
+
+Updated `agentcore/cdk/tsconfig.json`:
+
+Previous configuration:
+
+```json
+"module": "CommonJS",
+"moduleResolution": "Node"
+```
+
+Updated configuration:
+
+```json
+"module": "Node16",
+"moduleResolution": "Node16"
+```
+
+Node16 specifies TypeScript module resolution behavior.
+It does not downgrade the installed Node.js runtime.
+
+### Validate TypeScript Configuration
+
+```bash
+python -m json.tool \
+  agentcore/cdk/tsconfig.json > /dev/null
+
+./agentcore/cdk/node_modules/.bin/tsc \
+  --project agentcore/cdk/tsconfig.json \
+  --noEmit
+
+echo $?
+```
+
+Expected compiler exit code: 0.
+
+### Build CDK Application
+
+```bash
+(
+  cd agentcore/cdk &&
+  npm run build
+)
+```
+
+### Capture Baseline CDK Synthesis
+
+Run before modifying the TypeScript configuration.
+
+```bash
+MAINT_DIR=$(mktemp -d /tmp/carbuying-cdk-maintenance.XXXXXX)
+
+(
+  cd agentcore/cdk &&
+  ./node_modules/.bin/cdk synth \
+    AgentCore-carbuyingagent-default \
+    --output "$MAINT_DIR/baseline" \
+    --quiet
+)
+```
+
+### Capture Updated CDK Synthesis
+
+Run after modifying and rebuilding the TypeScript configuration.
+
+```bash
+(
+  cd agentcore/cdk &&
+  npm run build &&
+  ./node_modules/.bin/cdk synth \
+    AgentCore-carbuyingagent-default \
+    --output "$MAINT_DIR/updated" \
+    --quiet
+)
+```
+
+### Compare CloudFormation Templates
+
+```bash
+shasum -a 256 \
+  "$MAINT_DIR/baseline/AgentCore-carbuyingagent-default.template.json" \
+  "$MAINT_DIR/updated/AgentCore-carbuyingagent-default.template.json"
+
+diff -u \
+  "$MAINT_DIR/baseline/AgentCore-carbuyingagent-default.template.json" \
+  "$MAINT_DIR/updated/AgentCore-carbuyingagent-default.template.json"
+
+echo $?
+```
+
+Expected comparison exit code: 0.
+
+### Infrastructure Validation Results
+
+| Metric | Result |
+|---|---|
+| Baseline resources | 4 |
+| Updated resources | 4 |
+| Added resources | 0 |
+| Removed resources | 0 |
+| Modified resources | 0 |
+| Direct template comparison | PASS |
+| Structured JSON comparison | PASS |
+| SHA-256 comparison | Identical |
+
+Both templates produced the following SHA-256 checksum:
+
+`848a3ea57b9fe2548b2230784bbc1c5417c541dfb0914dd378c06812b3e9e436`
+
+Validated resources:
+
+- AWS::BedrockAgentCore::Runtime
+- AWS::IAM::Role
+- AWS::IAM::Policy
+- AWS::CDK::Metadata
+
+No synthesized infrastructure changes were detected.
+
+This comparison does not validate deployed-stack drift.
+
+TypeScript modernization commit: `b4d8e03`
+
+### Python Regression Validation
+
+```bash
+python -m compileall -q \
+  agent.py agentcore_app.py \
+  tools.py package_agentcore.py \
+  evaluations/
+
+python -m unittest discover -s . -p "test_*.py" -v
+```
+
+Results:
+
+- Python syntax validation: PASS
+- Automated regression tests: 128/128
+- Test execution duration: 0.117 seconds
+- TypeScript compilation: PASS
+- CDK build: PASS
+- CDK synthesis: PASS
+
+### Repository Validation
+
+```bash
+git status --short
+git diff --check
+git --no-pager log -3 --oneline
+git rev-list --left-right --count origin/main...HEAD
+```
+
+### Maintenance Scope
+
+No npm dependency upgrades were performed.
+
+No AWS deployment was performed.
+
+The existing AgentCore runtime was not modified.
+
+Remote GitHub Actions validation is performed through
+the maintenance pull request.
+
