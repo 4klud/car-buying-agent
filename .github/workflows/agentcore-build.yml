@@ -22,7 +22,6 @@ jobs:
       AWS_REGION: us-west-2
       AWS_DEFAULT_REGION: us-west-2
       AWS_EC2_METADATA_DISABLED: "true"
-      AGENTCORE_AUDIT_ROOT: ${{ runner.temp }}/agentcore-audits
       PYTHONUNBUFFERED: "1"
 
     steps:
@@ -75,6 +74,10 @@ jobs:
             }
           ]
           JSON
+
+          export AGENTCORE_AUDIT_ROOT="$RUNNER_TEMP/agentcore-audits"
+
+          echo "AGENTCORE_AUDIT_ROOT=$AGENTCORE_AUDIT_ROOT" >> "$GITHUB_ENV"
 
           mkdir -p "$AGENTCORE_AUDIT_ROOT"
           chmod 700 "$AGENTCORE_AUDIT_ROOT"
