@@ -136,8 +136,17 @@ jobs:
           ARTIFACT: ${{ steps.build.outputs.artifact }}
           EXPECTED_SHA: ${{ steps.build.outputs.sha }}
         run: |
+          RUNTIME_ARTIFACT="$RUNNER_TEMP/agentcore-runtime-artifact.zip"
+
+          install -m 0644 "$ARTIFACT" "$RUNTIME_ARTIFACT"
+
+          echo "===== RUNTIME ARTIFACT PERMISSIONS ====="
+          ls -l "$ARTIFACT" "$RUNTIME_ARTIFACT"
+
+          printf '%s  %s\n' "$EXPECTED_SHA" "$RUNTIME_ARTIFACT" | sha256sum --check
+
           bash scripts/test_agentcore_runtime.sh \
-            --artifact "$ARTIFACT" \
+            --artifact "$RUNTIME_ARTIFACT" \
             --expected-sha "$EXPECTED_SHA"
 
       - name: Publish validation summary
