@@ -1,0 +1,161 @@
+name: AgentCore Build and Runtime Validation
+
+on:
+  push:
+    branches:
+      - main
+      - feature/week-8-runtime-readiness
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  agentcore-validation:
+    name: AgentCore ARM64 Validation
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+
+    env:
+      AWS_REGION: us-west-2
+      AWS_DEFAULT_REGION: us-west-2
+      AWS_EC2_METADATA_DISABLED: "true"
+      AGENTCORE_AUDIT_ROOT: ${{ runner.temp }}/agentcore-audits
+      PYTHONUNBUFFERED: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: "24.21.0"
+          cache: npm
+          cache-dependency-path: agentcore/cdk/package-lock.json
+
+      - name: Install Python dependencies
+        run: |
+          python -m pip install -r requirements.txt
+          python -m pip install uv==0.11.26
+          uv python install 3.14 --no-bin
+
+      - name: Install AgentCore CLI
+        run: |
+          npm install --global \
+            --no-audit --no-fund \
+            @aws/agentcore@1.0.1
+
+      - name: Install CDK dependencies
+        working-directory: agentcore/cdk
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Configure isolated build target
+        run: |
+          umask 077
+
+          cat > agentcore/aws-targets.json <<'JSON'
+          [
+            {
+              "name": "default",
+              "account": "111111111111",
+              "region": "us-west-2"
+            }
+          ]
+          JSON
+
+          mkdir -p "$AGENTCORE_AUDIT_ROOT"
+          chmod 700 "$AGENTCORE_AUDIT_ROOT"
+
+          touch "$RUNNER_TEMP/aws-config"
+          touch "$RUNNER_TEMP/aws-credentials"
+
+          echo "AWS_CONFIG_FILE=$RUNNER_TEMP/aws-config" >> "$GITHUB_ENV"
+          echo "AWS_SHARED_CREDENTIALS_FILE=$RUNNER_TEMP/aws-credentials" >> "$GITHUB_ENV"
+
+      - name: Verify toolchain
+        run: |
+          python --version
+          node --version
+          npm --version
+          uv --version
+          agentcore --version
+          docker version
+          uname -m
+
+      - name: Build validated AgentCore artifact
+        id: build
+        run: |
+          bash scripts/build_agentcore.sh
+
+          mapfile -t summaries < <(
+            find "$AGENTCORE_AUDIT_ROOT" \
+              -name build-summary.txt -type f
+          )
+
+          if [[ "${#summaries[@]}" -ne 1 ]]; then
+            echo "Expected exactly one build summary"
+            exit 1
+          fi
+
+          SUMMARY="${summaries[0]}"
+
+          grep -Fxq "Status: PASS" "$SUMMARY"
+
+          ARTIFACT="$(sed -n 's/^Preserved artifact: //p' "$SUMMARY")"
+          SHA="$(sed -n 's/^Artifact SHA-256: //p' "$SUMMARY")"
+
+          test -f "$ARTIFACT"
+          [[ "$SHA" =~ ^[a-f0-9]{64}$ ]]
+
+          echo "artifact=$ARTIFACT" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+
+      - name: Pull pinned ARM64 runtime image
+        run: |
+          docker pull --platform linux/arm64 \
+            python@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+
+      - name: Execute runtime regression
+        env:
+          ARTIFACT: ${{ steps.build.outputs.artifact }}
+          EXPECTED_SHA: ${{ steps.build.outputs.sha }}
+        run: |
+          bash scripts/test_agentcore_runtime.sh \
+            --artifact "$ARTIFACT" \
+            --expected-sha "$EXPECTED_SHA"
+
+      - name: Publish validation summary
+        if: success()
+        run: |
+          echo "## AgentCore validation" >> "$GITHUB_STEP_SUMMARY"
+
+          find "$AGENTCORE_AUDIT_ROOT" \
+            -name runtime-summary.txt \
+            -type f \
+            -exec cat {} \; >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload validation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: agentcore-validation-evidence
+          path: |
+            ${{ runner.temp }}/agentcore-audits/**/*.log
+            ${{ runner.temp }}/agentcore-audits/**/*.txt
+            ${{ runner.temp }}/agentcore-audits/**/*.tsv
+            ${{ runner.temp }}/agentcore-audits/**/*.sha256
+          retention-days: 14
+          if-no-files-found: warn
