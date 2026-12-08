@@ -466,6 +466,7 @@ if __name__ == "__main__":
     )
 
     result = unittest.TextTestRunner(
+        stream=sys.stdout,
         verbosity=2
     ).run(suite)
 
