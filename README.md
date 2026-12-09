@@ -2,6 +2,8 @@
 
 [![Python CI](https://github.com/4klud/car-buying-agent/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/4klud/car-buying-agent/actions/workflows/ci.yml)
 
+[![AgentCore Validation](https://github.com/4klud/car-buying-agent/actions/workflows/agentcore-build.yml/badge.svg?branch=main)](https://github.com/4klud/car-buying-agent/actions/workflows/agentcore-build.yml)
+
 An AI-powered car-buying assistant built with Python, the AWS Strands Agents SDK, Amazon Bedrock, and Amazon Bedrock AgentCore.
 
 The project demonstrates the end-to-end development of an AI agent, including tool orchestration, deterministic business logic, persistent local sessions, cloud deployment, IAM security hardening, observability, automated testing, agent evaluation, and AI governance.
@@ -14,8 +16,13 @@ The project demonstrates the end-to-end development of an AI agent, including to
 | Local demonstration inventory | 100 synthetic vehicles |
 | Cloud runtime | Amazon Bedrock AgentCore |
 | Infrastructure as Code | AWS CDK and CloudFormation |
-| Automated regression tests | 128 passing |
-| Live evaluation scenarios | 3/3 passed |
+| Automated regression tests | 319 passing |
+| Linux ARM64 runtime regression suites | 5/5 passed |
+| Runtime acceptance checks | 101/101 passed |
+| Locked runtime dependencies | 115 validated |
+| GitHub Actions validation duration | 2m 39s |
+| Deployed AgentCore runtime | Version 3 — READY |
+| Local live evaluation scenarios | 3/3 passed |
 | Automated evaluation checks | 32/32 passed |
 | Combined automated quality gate | 100% pass rate |
 | Manual semantic review | 3/3 scenarios passed |
@@ -27,7 +34,7 @@ Evaluation results reflect the final three-case local validation completed on De
 
 | Category | Technology |
 |---|---|
-| Programming language | Python 3.13 |
+| Programming language | Python 3.13 development, Python 3.14 runtime |
 | Agent framework | AWS Strands Agents SDK |
 | Foundation model | Anthropic Claude Sonnet 4.6 |
 | Model inference | Amazon Bedrock |
@@ -36,7 +43,7 @@ Evaluation results reflect the final three-case local validation completed on De
 | Security | AWS IAM |
 | Observability | Amazon CloudWatch, OpenTelemetry |
 | Agent extensions | Strands Hooks, Skills and LLM Steering |
-| Testing | Python unittest |
+| Testing | Python unittest, Linux ARM64 Docker regression |
 | Evaluation | Deterministic scoring and rule-based disclosure checks |
 | Continuous integration | GitHub Actions |
 | Version control | Git and GitHub |
@@ -78,7 +85,7 @@ flowchart TD
     J -.-> M[Manual Semantic Review]
 ```
 
-This diagram represents the logical project architecture. The deployed AgentCore runtime reflects an earlier validated deployment; Week 7 evaluation and governance changes have been validated locally and have not yet been deployed.
+This diagram represents the logical project architecture. The Week 7 governance changes were deployed during Week 8 to AgentCore runtime version 3 and validated through deployed evaluation and CloudWatch observability.
 
 ## Core Components
 
@@ -305,13 +312,85 @@ agentcore status
 ```
 
 ```bash
-# Intentionally deploy application changes
-agentcore deploy --target default
+# Build and validate the deployment artifact
+bash scripts/build_agentcore.sh
+```
+
+```bash
+# Intentionally deploy using validated dependency constraints
+# Set CONSTRAINTS to the runtime-constraints.txt file
+# produced by the successful validated build.
+UV_CONSTRAINT="$CONSTRAINTS" \
+  agentcore deploy --target default --region us-west-2
 ```
 
 Deployment can modify AWS resources. Review the AWS account, region, runtime configuration and CDK changes before deploying.
 
-The Week 7 evaluation and governance changes have not been deployed to the existing runtime.
+The updated application and governance controls were
+successfully deployed on December 8, 2026.
+
+| Deployment verification | Result |
+|---|---|
+| CloudFormation stack | UPDATE_COMPLETE |
+| AgentCore runtime version | 3 |
+| Runtime status | READY |
+| DEFAULT endpoint live version | 3 |
+| Endpoint status | READY |
+| Previous deployment artifact | Accessibility verified |
+
+Deployment remains manually initiated and uses the validated
+dependency constraints. The deployment command performs its
+own build and is not a direct promotion of the CI artifact.
+
+## Runtime Readiness and Release Validation
+
+Week 8 introduced an automated build and runtime validation
+pipeline designed to detect deployment packaging,
+dependency and runtime compatibility issues.
+
+### Validated Build Pipeline
+
+- Synchronize application modules and Agent Skills.
+- Validate source parity using SHA-256 checksums.
+- Export locked Python runtime dependencies.
+- Build AgentCore deployment artifacts with dependency constraints.
+- Validate 115 target-platform dependencies.
+- Resolve the active CDK deployment artifact dynamically.
+- Validate ZIP integrity, source contents and native ARM64 libraries.
+- Preserve build evidence and artifact checksums.
+
+### Linux ARM64 Runtime Regression
+
+The packaged application is tested in an isolated Linux
+ARM64 container using Python 3.14.
+
+| Regression suite | Result |
+|---|---|
+| Packaged OpenTelemetry launcher | PASS |
+| Artifact smoke testing | PASS |
+| Application functional testing | PASS |
+| HTTP integration testing | PASS |
+| OpenTelemetry span regression | PASS |
+
+The container tests use read-only artifact mounts, disabled
+network access, restricted Linux capabilities and no AWS
+credentials.
+
+### Runtime Acceptance Results
+
+| Metric | Result |
+|---|---:|
+| Regression suites | 5/5 |
+| Acceptance checks | 101/101 |
+| Failed checks | 0 |
+| Original runtime evidence files | 8 |
+| Evidence checksum manifest entries | 10 |
+| GitHub Actions runtime suite duration | 29.632 seconds |
+
+The acceptance pipeline validates runtime behavior and
+evidence integrity. It does not establish comprehensive
+security assurance or exact equivalence with the managed
+AWS execution environment.
 
 ## Security and Observability
 
@@ -337,6 +416,23 @@ The project uses structured tool execution logging to capture:
 
 The deployed runtime integrates with Amazon CloudWatch and OpenTelemetry for operational monitoring.
 
+Post-deployment CloudWatch validation confirmed tool
+execution logging and OpenTelemetry trace collection.
+
+An observed three-hour monitoring window recorded:
+
+- 5 OpenTelemetry sessions and 5 traces.
+- Approximately 23,600 tokens.
+- Reported token cost of $0.119.
+- Observed AgentCore error rate of 0%.
+
+A financing invocation trace contained nine spans,
+approximately 3.74 seconds of latency, 4,145 tokens,
+and a reported cost of $0.018.
+
+These measurements describe a small observed sample,
+not a production service-level guarantee or total AWS cost.
+
 The local evaluation framework extends observability by recording structured tool arguments, execution status, results and durations.
 
 AWS credentials, private session data and sensitive execution evidence should never be committed to the repository.
@@ -361,8 +457,15 @@ python -m unittest discover -s . -p "test_*.py" -v
 | Week 7 — Evaluation integration | 95 |
 | Week 7 — Response governance | 120 |
 | Week 7 — Governance integration | 128 |
+| Week 8 — Runtime readiness and acceptance | 319 |
 
 Week 7 added 83 automated tests, representing a 184.4% increase in test count from the Week 6 baseline.
+
+Week 8 added 191 automated tests, representing a 149.2%
+increase from the Week 7 baseline.
+
+The final local regression run completed all 319 tests
+successfully in 0.649 seconds.
 
 Test count growth is not a measurement of source-code coverage.
 
@@ -420,6 +523,29 @@ Additional results:
 
 See the [Evaluation Framework Guide](evaluations/README.md) for implementation details, commands, scoring criteria and report structure.
 
+### Deployed Runtime Validation — Week 8
+
+The three existing evaluation scenarios were also exercised
+against AgentCore runtime version 3.
+
+| Case | Observed deployed result |
+|---|---|
+| EVAL-001 | Six qualifying SUVs; buyer constraints respected |
+| EVAL-002 | Eleven qualifying sedans; minor narrative accuracy finding |
+| EVAL-003 | Correct estimated monthly payment of $386.12 |
+
+Inventory responses included fictional-data disclosures.
+The financing response included estimate, cost exclusion
+and approval disclaimers.
+
+The EVAL-002 finding concerns model-generated narrative
+accuracy. Vehicle count and price constraints passed,
+but complete record-level grounding was not independently
+verified during the deployed evaluation.
+
+These deployed checks were manually reviewed and are
+separate from the automated Week 7 evaluation results.
+
 ## AI Governance
 
 The governance framework combines preventive controls, detective controls and evaluation enforcement.
@@ -463,7 +589,28 @@ GitHub Actions automatically executes the Python CI workflow for:
 - Pull requests targeting `main`.
 - Manually triggered workflow runs.
 
-The workflow installs dependencies, validates Python syntax and executes the automated regression suite.
+The Python CI workflow installs dependencies, validates
+Python syntax, executes automated regression tests and
+checks AgentCore source parity.
+
+A separate AgentCore Build and Runtime Validation workflow
+automates:
+
+- Validated deployment artifact construction.
+- Locked dependency and artifact validation.
+- Native Linux ARM64 runtime regression testing.
+- Runtime acceptance and evidence integrity validation.
+- Publication of validation summaries.
+- Upload of validation evidence with 14-day retention.
+
+The AgentCore validation job has a 30-minute timeout.
+
+The successful Week 8 workflow completed in 2 minutes
+and 39 seconds, with all five runtime suites and all
+101 acceptance checks passing.
+
+The workflow does not require live AWS credentials and
+does not deploy AWS resources.
 
 Live Bedrock evaluation is performed separately because it requires AWS credentials and may incur inference charges.
 
@@ -482,7 +629,12 @@ GitHub Actions does not automatically deploy the AgentCore runtime.
 - Automated scoring does not independently validate every final response statement.
 - Evaluation quality gates do not block production runtime responses.
 - Strict evaluation price boundaries differ from inclusive tool filtering behavior.
-- Week 7 governance changes have not yet been deployed to AgentCore.
+- Model-generated narrative inaccuracies remain possible.
+- Runtime validation does not establish byte-for-byte reproducible builds.
+- Static artifact validation is not a comprehensive vulnerability scan.
+- Container testing does not fully replicate the managed AWS environment.
+- Deployed endpoint evaluation remains manually reviewed.
+- AWS deployment is manually initiated.
 
 The project is a development and portfolio demonstration, not a production vehicle purchasing or financing platform.
 
@@ -496,7 +648,8 @@ The project is a development and portfolio demonstration, not a production vehic
 | Week 4 | Persistent sessions and buyer preferences | Complete |
 | Week 5 | AgentCore deployment and runtime validation | Complete |
 | Week 6 | Inventory expansion, IAM hardening, observability and CI | Complete |
-| Week 7 | Agent evaluation, reliability and AI governance | Implemented and locally validated |
+| Week 7 | Agent evaluation, reliability and AI governance | Complete |
+| Week 8 | Runtime readiness, automated build validation and deployed verification | Complete |
 
 ## Future Enhancements
 
@@ -507,7 +660,7 @@ The project is a development and portfolio demonstration, not a production vehic
 - Resolve strict and inclusive price-boundary differences.
 - Evaluate production-ready session and preference storage.
 - Implement stronger application authentication and authorization.
-- Evaluate the deployed AgentCore endpoint using the governance framework.
+- Automate deployed AgentCore endpoint evaluation and semantic scoring.
 - Introduce controlled deployment automation.
 
 ## Documentation
@@ -522,4 +675,13 @@ The project is a development and portfolio demonstration, not a production vehic
 
 This project demonstrates an AI engineering lifecycle extending beyond basic language model integration.
 
-It combines agent orchestration, deterministic business logic, cloud infrastructure, security, observability, automated regression testing, live model evaluation and documented AI governance into a single reproducible development project.
+It combines agent orchestration, deterministic business logic, cloud infrastructure, security, observability, automated regression testing, live model evaluation and documented AI governance into a single development project.
+
+The completed implementation demonstrates a production-oriented
+AI engineering workflow spanning application development,
+cloud infrastructure, dependency-controlled packaging,
+isolated runtime testing, continuous integration, deployment
+verification and AI governance.
+
+The project remains a portfolio demonstration rather than
+a production vehicle purchasing or financing service.

@@ -506,7 +506,7 @@ Live Amazon Bedrock evaluations are executed manually because they require AWS c
 
 AgentCore deployment remains a separate, manually initiated workflow.
 
-The Week 7 evaluation and governance changes have not been deployed to the existing AgentCore runtime.
+At the Week 7 checkpoint, evaluation and governance changes were validated locally. The updated governance controls were deployed during Week 8 to runtime version 3.
 
 ## 16. Limitations and Future Enhancements
 
@@ -539,3 +539,53 @@ The evaluation framework demonstrates a layered approach to AI agent quality ass
 By combining deterministic validation, structured execution evidence, live LLM evaluation, disclosure checks, automated quality gates, and manual semantic review, the project provides reproducible evidence of agent behavior and measurable improvements within the evaluated sample.
 
 The framework does not claim comprehensive hallucination prevention or regulatory compliance.
+
+---
+
+## Week 8 — Deployed Runtime Evaluation
+
+Date: December 8, 2026
+
+The three existing evaluation scenarios were exercised
+against Amazon Bedrock AgentCore runtime version 3.
+
+These evaluations were manually reviewed and are separate
+from the automated local Week 7 evaluation baseline.
+
+| Case | Observed result | Assessment |
+|---|---|---|
+| EVAL-001 | Six qualifying SUVs within buyer constraints | PASS |
+| EVAL-002 | Eleven sedans below $25,000 | Narrative accuracy finding |
+| EVAL-003 | Monthly payment of $386.12 | PASS |
+
+The financing response included estimate-only, cost
+exclusion and financing approval disclaimers.
+
+Inventory responses disclosed the synthetic nature
+of the demonstration dataset.
+
+### Observability Evidence
+
+CloudWatch validation confirmed successful search and
+financing tool executions, custom lifecycle logging,
+execution durations and OpenTelemetry trace collection.
+
+The observed monitoring window contained five sessions,
+five traces, approximately 23,600 tokens and a reported
+token cost of $0.119.
+
+The financing trace contained nine spans and approximately
+3.74 seconds of end-to-end latency.
+
+### Evaluation Boundaries
+
+- Deployed evaluation was manually reviewed.
+- Complete record-level grounding was not independently
+  verified for EVAL-002.
+- Operational success does not guarantee narrative accuracy.
+- The small evaluation dataset is not representative of
+  comprehensive production behavior.
+- Reported token costs do not represent total AWS costs.
+
+See governance_review.md for the documented narrative
+accuracy finding.

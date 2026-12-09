@@ -42,3 +42,15 @@ jobs:
       - name: Run unit tests
         run: |
           python -m unittest discover -p "test_*.py" -v
+
+      - name: Prepare AgentCore runtime package
+        run: |
+          python package_agentcore.py
+
+      - name: Validate AgentCore source parity
+        run: |
+          python package_agentcore.py --check
+
+      - name: Check runtime Python syntax
+        run: |
+          python -m compileall -q app/carbuyingruntime/

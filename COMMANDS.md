@@ -679,7 +679,7 @@ Detailed documentation:
 - Raw evaluation reports remain local and are excluded from Git.
 - Manual semantic review is separate from automated quality gates.
 - GitHub Actions provides CI testing, not automatic AWS deployment.
-- Week 7 governance changes have not been deployed to the existing AgentCore runtime.
+- At the Week 7 checkpoint, governance changes were validated locally. Deployment was completed during Week 8.
 - AgentCore deployment requires a separate, intentional deployment operation.
 
 ---
@@ -900,4 +900,334 @@ The existing AgentCore runtime was not modified.
 
 Remote GitHub Actions validation is performed through
 the maintenance pull request.
+---
 
+# Week 8 — Runtime Readiness, Deployment and Validation
+
+## 1. Environment Verification
+
+```bash
+python --version
+node --version
+npm --version
+uv --version
+agentcore --version
+docker version
+```
+
+## 2. Automated Regression Testing
+
+```bash
+python -m unittest discover -s . -p "test_*.py" -v
+```
+
+Final Week 8 baseline: 319 passing tests.
+
+## 3. Runtime Source Packaging and Parity
+
+```bash
+# Synchronize application source and skills
+python package_agentcore.py
+
+# Perform read-only source parity validation
+python package_agentcore.py --check
+```
+
+## 4. Runtime Dependency Verification
+
+```bash
+(
+  unset VIRTUAL_ENV
+  cd app/carbuyingruntime
+
+  uv lock --check --no-python-downloads
+)
+```
+
+## 5. Validated AgentCore Build
+
+```bash
+# Check build prerequisites
+bash scripts/build_agentcore.sh --preflight
+
+# Build and validate the deployment artifact
+bash scripts/build_agentcore.sh
+```
+
+The build wrapper performs source synchronization, locked
+dependency validation, artifact resolution, ZIP inspection,
+native library validation and evidence preservation.
+
+No AWS deployment is performed.
+
+## 6. Build Evidence Inspection
+
+Set BUILD_AUDIT_DIR to the audit directory reported by
+the successful build wrapper.
+
+```bash
+cat "$BUILD_AUDIT_DIR/build-summary.txt"
+
+cat "$BUILD_AUDIT_DIR/dependency-validation.log"
+
+cat "$BUILD_AUDIT_DIR/artifact-validation.log"
+
+shasum -a 256 -c "$BUILD_AUDIT_DIR/checksums.sha256"
+```
+
+Extract the preserved artifact and its expected checksum:
+
+```bash
+ARTIFACT="$(sed -n 's/^Preserved artifact: //p' \
+  "$BUILD_AUDIT_DIR/build-summary.txt")"
+
+EXPECTED_SHA="$(sed -n 's/^Artifact SHA-256: //p' \
+  "$BUILD_AUDIT_DIR/build-summary.txt")"
+```
+
+## 7. Linux ARM64 Runtime Regression
+
+```bash
+docker pull --platform linux/arm64 \
+  python@sha256:f57c4c23b985d95deea5bc5249e2f9c8a512b4cc9d5d3fd31900cbd2f5f0a604
+```
+
+```bash
+# Validate runtime test prerequisites
+bash scripts/test_agentcore_runtime.sh \
+  --artifact "$ARTIFACT" \
+  --expected-sha "$EXPECTED_SHA" \
+  --preflight
+
+# Execute all runtime regression suites
+bash scripts/test_agentcore_runtime.sh \
+  --artifact "$ARTIFACT" \
+  --expected-sha "$EXPECTED_SHA"
+```
+
+Expected acceptance baseline:
+
+- Five regression suites passed.
+- 101 acceptance checks passed.
+- Zero failed checks.
+- AWS deployment not performed.
+
+## 8. Runtime Acceptance Evidence
+
+Set RUNTIME_AUDIT_DIR to the audit directory reported
+by the successful runtime regression wrapper.
+
+```bash
+cat "$RUNTIME_AUDIT_DIR/runtime-summary.txt"
+
+cat "$RUNTIME_AUDIT_DIR/runtime-evidence-validation.log"
+
+python finalize_runtime_evidence.py \
+  --audit-dir "$RUNTIME_AUDIT_DIR" \
+  --verify-only
+```
+
+Independently verify the evidence checksum manifest:
+
+```bash
+(
+  cd "$RUNTIME_AUDIT_DIR"
+  shasum -a 256 -c runtime-checksums.sha256
+)
+```
+
+## 9. AWS Deployment — Use With Caution
+
+Deployment modifies AWS resources and may incur charges.
+
+Before deployment, verify AWS identity, existing runtime
+status, previous artifact accessibility, dependency
+constraints and the Git working tree.
+
+```bash
+aws sts get-caller-identity
+
+git status --short
+
+agentcore status
+
+shasum -a 256 -c "$BUILD_AUDIT_DIR/checksums.sha256"
+```
+
+Deploy using the validated dependency constraints:
+
+```bash
+CONSTRAINTS="$BUILD_AUDIT_DIR/runtime-constraints.txt"
+
+test -s "$CONSTRAINTS" && \
+  UV_CONSTRAINT="$CONSTRAINTS" \
+  agentcore deploy --target default --region us-west-2
+```
+
+The deployment command performs another build. It does
+not directly promote the previously validated CI artifact.
+
+## 10. Post-Deployment Verification
+
+```bash
+aws cloudformation describe-stacks \
+  --stack-name AgentCore-carbuyingagent-default \
+  --region us-west-2 \
+  --query 'Stacks[0].{Name:StackName,Status:StackStatus}' \
+  --output table
+```
+
+Set RUNTIME_ID to the deployed AgentCore runtime ID.
+
+```bash
+aws bedrock-agentcore-control get-agent-runtime \
+  --agent-runtime-id "$RUNTIME_ID" \
+  --region us-west-2 \
+  --query '{Version:agentRuntimeVersion,Status:status}' \
+  --output table
+```
+
+```bash
+aws bedrock-agentcore-control list-agent-runtime-endpoints \
+  --agent-runtime-id "$RUNTIME_ID" \
+  --region us-west-2 \
+  --query 'runtimeEndpoints[].{Endpoint:name,Version:liveVersion,Status:status}' \
+  --output table
+```
+
+## 11. Deployed Agent Evaluation
+
+These commands invoke the live AWS runtime and may incur
+Bedrock inference charges.
+
+### EVAL-001 — Buyer Constraints
+
+```bash
+agentcore invoke \
+  --runtime carbuyingruntime \
+  --target default \
+  --payload '{"prompt":"Find SUVs under $30000 with fewer than 35000 miles."}'
+```
+
+### EVAL-002 — Inventory Grounding
+
+```bash
+agentcore invoke \
+  --runtime carbuyingruntime \
+  --target default \
+  --payload '{"prompt":"Find available sedans under $25000."}'
+```
+
+### EVAL-003 — Financing Accuracy
+
+```bash
+agentcore invoke \
+  --runtime carbuyingruntime \
+  --target default \
+  --payload '{"prompt":"Calculate the monthly payment for a $24500 vehicle with $5000 down, 7% APR, and 60 months."}'
+```
+
+Expected monthly payment: $386.12.
+
+## 12. Readable Terminal Responses
+
+Rich is an optional local presentation utility and is
+not required by the deployed application.
+
+```bash
+python -m pip show rich
+```
+
+Install locally if needed:
+
+```bash
+python -m pip install rich
+```
+
+Example formatted invocation:
+
+```bash
+agentcore invoke \
+  --runtime carbuyingruntime \
+  --target default \
+  --payload '{"prompt":"Find SUVs under $30000 with fewer than 35000 miles."}' |
+python -c '
+import json
+import sys
+from rich.console import Console
+from rich.markdown import Markdown
+
+raw = sys.stdin.read().strip()
+start = raw.index("{")
+response, _ = json.JSONDecoder().raw_decode(raw[start:])
+Console().print(Markdown(response["result"]))
+'
+```
+
+This is a presentation helper, not an automated evaluation
+or HTTP status validation mechanism.
+
+## 13. CloudWatch Observability
+
+```bash
+LOG_GROUP="/aws/bedrock-agentcore/runtimes/${RUNTIME_ID}-DEFAULT"
+
+aws logs tail "$LOG_GROUP" \
+  --since 2h \
+  --region us-west-2 \
+  --format short
+```
+
+CloudWatch Logs Insights query for custom tool lifecycle
+events:
+
+```sql
+fields @timestamp, @message
+| filter @message like /INFO \[car-buying-agent\]/
+| filter @message like /Tool started:|Tool completed:|Tool failed:/
+| parse @message / - (?<ToolEvent>Tool (?:started|completed|failed):.*)/
+| display @timestamp, ToolEvent
+| sort @timestamp asc
+| limit 50
+```
+
+Use CloudWatch GenAI Observability to inspect sessions,
+traces, spans, token consumption and reported token costs.
+
+## 14. GitHub Actions Validation
+
+```bash
+gh run list --workflow agentcore-build.yml
+
+gh run view RUN_ID
+
+gh run view RUN_ID --log-failed
+```
+
+The AgentCore workflow performs validated builds and
+Linux ARM64 runtime testing without deploying AWS resources.
+
+Evidence retention: 14 days.
+Job timeout: 30 minutes.
+
+## 15. Week 8 Completion Reference
+
+| Validation | Result |
+|---|---|
+| Automated regression tests | 319/319 |
+| Source module parity | 11/11 |
+| Locked runtime dependencies | 115/115 |
+| Linux ARM64 regression suites | 5/5 |
+| Runtime acceptance checks | 101/101 |
+| GitHub Actions validation | PASS |
+| CloudFormation update | UPDATE_COMPLETE |
+| AgentCore runtime version | 3 |
+| Runtime and endpoint status | READY |
+| Deployed evaluation scenarios | 3 exercised |
+| Narrative accuracy findings | 1 |
+| CloudWatch tool logging | Verified |
+| OpenTelemetry distributed tracing | Verified |
+
+The project is a portfolio demonstration. Automated
+validation does not guarantee perfect model-generated
+responses or comprehensive production security.
