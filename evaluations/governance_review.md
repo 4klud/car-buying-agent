@@ -392,7 +392,7 @@ Evaluation reports are retained locally and excluded from Git.
 - The strict-price evaluation boundary differs from the inclusive maximum-price filtering behavior.
 - Skill activation was not recorded during the final evaluation.
 - The evaluation quality gate is not a production runtime response-blocking mechanism.
-- The updated governance controls have not been deployed to the existing AgentCore runtime.
+- At the Week 7 checkpoint, governance controls were validated locally. Deployment and manual runtime validation were completed during Week 8.
 - Additional evaluation scenarios and repeated trials are necessary to establish broader reliability.
 
 ### 13.10 Final Conclusion
@@ -402,3 +402,70 @@ Week 7 established a layered AI evaluation and governance framework incorporatin
 The final three-case evaluation achieved 100% automated pass rates, with no material unsupported vehicle claims observed during manual review.
 
 The results demonstrate measurable improvements within the evaluated sample without claiming comprehensive hallucination prevention or universal model compliance.
+
+---
+
+## Week 8 — Deployed Governance Validation
+
+Date: December 8, 2026
+
+Runtime version: 3
+
+The updated governance controls were deployed successfully
+to Amazon Bedrock AgentCore.
+
+### Verified Controls
+
+- Buyer constraint enforcement in the SUV evaluation.
+- Synthetic inventory disclosures.
+- Deterministic financing calculation accuracy.
+- Estimate-only financial disclosures.
+- Taxes, fees and insurance exclusions.
+- No financing approval guarantee.
+- CloudWatch tool execution logging.
+- OpenTelemetry distributed tracing.
+
+### Finding W8-GOV-001 — Narrative Accuracy
+
+| Attribute | Description |
+|---|---|
+| Evaluation | EVAL-002 |
+| Category | Model-generated factual inconsistency |
+| Observed claim | The 1989 Toyota Camry had the highest mileage |
+| Toyota Camry mileage | 189,680 miles |
+| Mercedes-Benz E320 mileage | 205,998 miles |
+| Difference | 16,318 miles |
+| Status | Open — documented limitation |
+
+The response contained eleven sedans below the requested
+price threshold. However, its narrative summary incorrectly
+identified the highest-mileage vehicle.
+
+This finding demonstrates that deterministic tool execution
+and operational success do not guarantee factual accuracy
+in the model-generated response.
+
+Complete record-level grounding was not independently
+verified during this deployed evaluation.
+
+### Recommended Future Mitigation
+
+- Calculate comparative statistics deterministically.
+- Validate narrative claims against structured tool results.
+- Expand semantic evaluation coverage.
+- Automate deployed endpoint evaluation.
+
+These improvements remain outside the completed Week 8
+implementation scope.
+
+### Governance Conclusion
+
+Week 8 verified deployed governance behavior, operational
+logging and distributed tracing while identifying a remaining
+narrative accuracy limitation.
+
+The observed zero-percent operational error rate must not
+be interpreted as a zero-percent factual error rate.
+
+The application remains a portfolio demonstration and is
+not a production vehicle purchasing or financing service.
