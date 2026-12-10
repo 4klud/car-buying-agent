@@ -1,3 +1,30 @@
+# Car-Buying AI Agent — Command Reference
+
+## Quick reference — everyday commands
+
+Run from the repository root unless otherwise noted. These are the commands worth becoming comfortable with; the historical sections below are reference material, not a memorization checklist.
+
+| Command | Purpose |
+|---|---|
+| `git status --short --branch` | Check branch and changes |
+| `git pull --ff-only origin main` | Update main when checked out |
+| `source .venv/bin/activate` | Activate development environment |
+| `python -m pip install -r requirements.txt` | Install declared development dependencies |
+| `python -m pip check` | Check installed dependency consistency |
+| `python -m unittest discover -s . -p "test_*.py" -v` | Run automated tests |
+| `python package_agentcore.py --check` | Check runtime source parity |
+| `python agent.py --session buyer-a` | Run local stateful agent (live inference charges may apply) |
+| `GH_PAGER=cat gh run list --branch main --limit 4` | Inspect recent main CI runs |
+| `gh pr checks --watch` | Monitor pull request checks |
+| `agentcore status` | Inspect deployment status |
+| `bash scripts/build_agentcore.sh` | Build and validate artifact without deployment |
+
+**Operational boundary:** deployment is intentional, not a routine status check. Use the validated constraints procedure in Week 8 below. Do not execute historical branch creation or deployment examples simply to reproduce the project history.
+
+## Historical command reference
+
+The following sections preserve the commands and results from earlier milestones. Versions and results describe those checkpoints; the current security-remediated source is newer than the last verified AWS deployment.
+
 |Car-Buying AI Agent - Command Reference|||
 |:-------|:---------------------|---|
 |`git status`|Check the current branch and working tree||
@@ -32,7 +59,7 @@
 |`python package_agentcore.py`|Package application code and skills||
 |`agentcore build`|Build the AgentCore deployment artifacts||
 |`agentcore dev`|Start the local AgentCore development workflow||
-|`agentcore deploy`|Deploy the application to AWS||
+|`agentcore deploy`|Historical deployment command; use the validated Week 8 procedure below||
 |`cat agentcore/agentcore.json`|Inspect AgentCore configuration||
 |`cat app/carbuyingruntime/pyproject.toml`|Inspect runtime dependencies||
 ||||
@@ -41,7 +68,7 @@
 |`uv pip list --python .venv/bin/python`|List installed runtime packages||
 |`uv pip show aws-opentelemetry-distro --python .venv/bin/python`|Inspect the OpenTelemetry installation||
 ||||
-|`npm install`|Install CDK project dependencies||
+|`npm ci`|Install locked CDK dependencies from the CDK directory||
 |`npm run build`|Compile the TypeScript CDK project||
 |`./node_modules/.bin/cdk --version`|Display the CDK CLI version||
 
@@ -212,11 +239,11 @@ git switch -c feature/week-7-agent-evaluation
 The following commands can change AWS resources.
 
 ```bash
-# Build AgentCore deployment artifacts
+# Historical build command (prefer the validated Week 8 wrapper)
 agentcore build
 
-# Deploy AgentCore runtime
-agentcore deploy --target default
+# Historical deployment syntax — not a current runbook
+# agentcore deploy --target default
 ```
 
 Before deploying, confirm the AWS account, region, current Git branch, and CDK changes. Deploy only when intentionally updating the environment.
@@ -1231,3 +1258,18 @@ Job timeout: 30 minutes.
 The project is a portfolio demonstration. Automated
 validation does not guarantee perfect model-generated
 responses or comprehensive production security.
+
+## Pre-publication security remediation — December 9, 2026
+
+PR #15 merged at `9c8ffe2`. Both post-merge workflows passed. The validated dependency candidate passed 319 Python tests, 101 runtime acceptance checks and 115 dependency parity checks. Two builds produced identical artifact bytes. See [SECURITY.md](SECURITY.md) for limitations.
+
+Useful maintenance commands (optional tools must be installed separately):
+
+```bash
+python -m pip check
+pip-audit -r requirements.txt
+(cd agentcore/cdk && npm audit --package-lock-only)
+gitleaks git --redact=100
+```
+
+Review findings rather than assuming every scanner match is a genuine secret or exploitable vulnerability. Keep raw audit evidence private. No AWS deployment was performed for this remediation.

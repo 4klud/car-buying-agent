@@ -20,8 +20,10 @@ The project demonstrates the end-to-end development of an AI agent, including to
 | Linux ARM64 runtime regression suites | 5/5 passed |
 | Runtime acceptance checks | 101/101 passed |
 | Locked runtime dependencies | 115 validated |
-| GitHub Actions validation duration | 2m 39s |
-| Deployed AgentCore runtime | Version 3 — READY |
+| Latest post-merge AgentCore CI | Passed — 2m 41s |
+| Latest post-merge Python CI | Passed — 28s |
+| Candidate artifact reproducibility | Two byte-identical builds |
+| Last verified AWS deployment | Version 3 — READY (December 8, 2026) |
 | Local live evaluation scenarios | 3/3 passed |
 | Automated evaluation checks | 32/32 passed |
 | Combined automated quality gate | 100% pass rate |
@@ -30,16 +32,18 @@ The project demonstrates the end-to-end development of an AI agent, including to
 
 Evaluation results reflect the final three-case local validation completed on December 1, 2026. They do not establish universal agent reliability.
 
+The December 9 security remediation (PR #15) passed both post-merge workflows. Its updated dependencies have not been deployed to AWS.
+
 ## Technology Stack
 
 | Category | Technology |
 |---|---|
 | Programming language | Python 3.13 development, Python 3.14 runtime |
-| Agent framework | AWS Strands Agents SDK |
+| Agent framework | AWS Strands Agents SDK 1.63.0 |
 | Foundation model | Anthropic Claude Sonnet 4.6 |
 | Model inference | Amazon Bedrock |
 | Managed runtime | Amazon Bedrock AgentCore |
-| Infrastructure | AWS CDK, TypeScript, CloudFormation |
+| Infrastructure | AWS CDK 2.278.0, TypeScript, CloudFormation |
 | Security | AWS IAM |
 | Observability | Amazon CloudWatch, OpenTelemetry |
 | Agent extensions | Strands Hooks, Skills and LLM Steering |
@@ -257,7 +261,7 @@ python -m pip install --upgrade pip
 pip install -r requirements.txt
 ```
 
-If the project environment already exists, activate it instead of recreating it.
+If the project environment already exists, activate it and rerun `python -m pip install -r requirements.txt` followed by `python -m pip check`. A fresh environment is preferable when exact dependency parity is needed.
 
 ### Verify AWS Identity
 
@@ -342,6 +346,8 @@ Deployment remains manually initiated and uses the validated
 dependency constraints. The deployment command performs its
 own build and is not a direct promotion of the CI artifact.
 
+The December 8 deployment predates PR #15. The updated dependency candidate was validated locally and in CI, not redeployed.
+
 ## Runtime Readiness and Release Validation
 
 Week 8 introduced an automated build and runtime validation
@@ -404,6 +410,8 @@ AWS execution environment.
 - Validated local session identifiers.
 - Session-bound preference tools.
 - Local session and evaluation report exclusion from Git.
+
+The pre-publication review added immutable SHA pins for all six GitHub Actions references, disabled checkout credential persistence in both workflows, and retained read-only repository permissions. Python dependency scans reported no known vulnerabilities in the remediated candidate at scan time. A low-severity CDK transitive advisory remains documented in [SECURITY.md](SECURITY.md).
 
 ### Observability
 
@@ -616,6 +624,8 @@ Live Bedrock evaluation is performed separately because it requires AWS credenti
 
 GitHub Actions does not automatically deploy the AgentCore runtime.
 
+After PR #15 merged at `9c8ffe2`, AgentCore validation and Python CI both passed (2m 41s and 28s respectively).
+
 ## Known Limitations
 
 - Vehicle inventory contains synthetic demonstration data rather than live dealership listings.
@@ -630,7 +640,8 @@ GitHub Actions does not automatically deploy the AgentCore runtime.
 - Evaluation quality gates do not block production runtime responses.
 - Strict evaluation price boundaries differ from inclusive tool filtering behavior.
 - Model-generated narrative inaccuracies remain possible.
-- Runtime validation does not establish byte-for-byte reproducible builds.
+- Two isolated candidate builds produced byte-identical artifacts; this does not guarantee reproducibility across arbitrary environments or future builds.
+- The updated dependencies have not been validated through live AWS inference. See [SECURITY.md](SECURITY.md) for residual security limitations.
 - Static artifact validation is not a comprehensive vulnerability scan.
 - Container testing does not fully replicate the managed AWS environment.
 - Deployed endpoint evaluation remains manually reviewed.
@@ -650,6 +661,7 @@ The project is a development and portfolio demonstration, not a production vehic
 | Week 6 | Inventory expansion, IAM hardening, observability and CI | Complete |
 | Week 7 | Agent evaluation, reliability and AI governance | Complete |
 | Week 8 | Runtime readiness, automated build validation and deployed verification | Complete |
+| Pre-publication | Dependency remediation and CI hardening | Complete |
 
 ## Future Enhancements
 
@@ -667,6 +679,8 @@ The project is a development and portfolio demonstration, not a production vehic
 
 | Document | Description |
 |---|---|
+| [Learning Guide](LEARNING_GUIDE.md) | Essential concepts and interview preparation |
+| [Security](SECURITY.md) | Security controls, validation and residual risks |
 | [Command Reference](COMMANDS.md) | Development, testing, AWS, evaluation and Git commands |
 | [Evaluation Framework](evaluations/README.md) | Evaluation architecture, implementation and usage |
 | [AI Governance Review](evaluations/governance_review.md) | Governance findings, remediation and validation evidence |
@@ -685,3 +699,8 @@ verification and AI governance.
 
 The project remains a portfolio demonstration rather than
 a production vehicle purchasing or financing service.
+
+## License
+
+This project is licensed under the Apache License 2.0.
+See the [LICENSE](LICENSE) file for details.
